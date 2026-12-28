@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"blast-radius/internal/game"
+	"github.com/jeremydwelch/hack-for-hire/internal/game"
 )
 
 var (
@@ -55,7 +55,7 @@ func (m Model) View() string {
 }
 
 func (m Model) board() string {
-	out := []string{title.Render("BLAST RADIUS") + dim.Render("  open contracts"), ""}
+	out := []string{title.Render("HACK FOR HIRE") + dim.Render("  open contracts"), ""}
 	for i := range m.contracts {
 		out = append(out, m.boardRow(i))
 	}

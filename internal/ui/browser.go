@@ -8,7 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"blast-radius/internal/game"
+	"github.com/jeremydwelch/hack-for-hire/internal/game"
 )
 
 // browser is the player's web browser: an address bar and one page.

@@ -1,11 +1,11 @@
-# Blast Radius (working title)
+# Hack for Hire
 
 A terminal game about hacking for hire. Commands look and behave like the real
 ones, so you learn while you play. Everything is simulated: the game never
 touches a real network or your real files.
 
-    go run ./cmd/blast-radius         # contracts unlock in order
-    go run ./cmd/blast-radius -all    # everything open, for demos
+    go run ./cmd/hack-for-hire         # contracts unlock in order
+    go run ./cmd/hack-for-hire -all    # everything open, for demos
 
 Progress is not saved between runs yet.
 

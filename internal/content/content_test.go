@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"blast-radius/internal/game"
+	"github.com/jeremydwelch/hack-for-hire/internal/game"
 )
 
 const (

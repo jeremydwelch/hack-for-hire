@@ -2,7 +2,7 @@
 
 The goal, the phases and what's still open. [DESIGN.md](DESIGN.md) has the
 principles every feature must follow. Ideas we haven't committed to are in
-[IDEAS.md](IDEAS.md). The code still uses an earlier working title, Blast Radius.
+[IDEAS.md](IDEAS.md).
 
 ## Goal
 
@@ -66,8 +66,7 @@ Each phase starts only if the one before it was fun.
 
 ## Open questions
 
-1. Final name? The repo says Hack for Hire, the code says Blast Radius.
-2. Does noise reset between contracts, or does a reputation follow the player?
-3. How much should the side panel guide players after the beginner contracts?
-4. How will it be released: terminal only, Steam, or playable over SSH?
-5. Which license?
+1. Does noise reset between contracts, or does a reputation follow the player?
+2. How much should the side panel guide players after the beginner contracts?
+3. How will it be released: terminal only, Steam, or playable over SSH?
+4. Which license?

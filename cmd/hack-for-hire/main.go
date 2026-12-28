@@ -7,13 +7,13 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"blast-radius/internal/content"
-	"blast-radius/internal/ui"
+	"github.com/jeremydwelch/hack-for-hire/internal/content"
+	"github.com/jeremydwelch/hack-for-hire/internal/ui"
 )
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "blast-radius:", err)
+		fmt.Fprintln(os.Stderr, "hack-for-hire:", err)
 		os.Exit(1)
 	}
 }
