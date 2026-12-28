@@ -1,6 +1,7 @@
 package game
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -68,6 +69,7 @@ func TestCommandReplies(t *testing.T) {
 		"quoted pipe":          {[]string{"grep 'a|x' /log"}, "10 a x"},
 		"count and rank":       {[]string{"cut -d ' ' -f 2 /log | sort | uniq -c | sort -rn | head -n 1"}, "      3 b"},
 		"grep -v":              {[]string{"grep -v b /log"}, "10 a x"},
+		"grep -iv":             {[]string{"grep -iv B /log"}, "10 a x"},
 		"tail":                 {[]string{"tail -n 1 /log"}, "9 b y"},
 		"errors skip the pipe": {[]string{"cat /nope | wc -l"}, "cat: /nope: No such file or directory\n0"},
 		"empty stage":          {[]string{"ls | | wc -l"}, "syntax error"},
@@ -151,6 +153,25 @@ func TestSplit(t *testing.T) {
 	want := []string{"sed", "-i", "/a b/d", "x y", "z"}
 	if err != nil || len(got) != 1 || !slices.Equal(got[0], want) {
 		t.Fatalf("got %q, %v", got, err)
+	}
+}
+
+func TestCombinedFlags(t *testing.T) {
+	plain := []string{"-i", "-r", "-v", "-sV"}
+	cases := map[string][]string{ // nil means the option is refused
+		"-i":   {"-i"},
+		"-iv":  {"-i", "-v"},
+		"-vri": {"-i", "-r", "-v"},
+		"-sV":  {"-sV"},
+		"-ix":  nil,
+		"-sVi": nil,
+		"--ri": nil,
+	}
+	for arg, want := range cases {
+		opts, _, err := flags([]string{arg}, plain, nil)
+		if got := slices.Sorted(maps.Keys(opts)); (err != nil) != (want == nil) || !slices.Equal(got, want) {
+			t.Errorf("flags(%q) = %q, %v; want %q", arg, got, err, want)
+		}
 	}
 }
 

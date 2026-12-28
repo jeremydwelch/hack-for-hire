@@ -49,7 +49,8 @@ func split(line string) ([][]string, error) {
 }
 
 // flags separates options from plain arguments. Names in valued take a value,
-// written as "-l x", "-lx" or "--name=x".
+// written as "-l x", "-lx" or "--name=x". Single letters in plain can be
+// combined, so "-ri" means "-r -i".
 func flags(args, plain, valued []string) (opts map[string]string, rest []string, err error) {
 	opts = map[string]string{}
 	for i := 0; i < len(args); i++ {
@@ -68,10 +69,34 @@ func flags(args, plain, valued []string) (opts map[string]string, rest []string,
 		case slices.Contains(valued, a):
 			return nil, nil, fmt.Errorf("option %s needs a value", a)
 		default:
-			return nil, nil, fmt.Errorf("option %s is not simulated in this game", a)
+			letters := expand(a)
+			if !containsAll(plain, letters) {
+				return nil, nil, fmt.Errorf("option %s is not simulated in this game", a)
+			}
+			for _, l := range letters {
+				opts[l] = ""
+			}
 		}
 	}
 	return opts, rest, nil
+}
+
+// expand turns -abc into -a, -b and -c.
+func expand(arg string) []string {
+	var out []string
+	for _, r := range arg[1:] {
+		out = append(out, "-"+string(r))
+	}
+	return out
+}
+
+func containsAll(set, items []string) bool {
+	for _, i := range items {
+		if !slices.Contains(set, i) {
+			return false
+		}
+	}
+	return true
 }
 
 func cutValue(arg string, valued []string) (name, value string, ok bool) {

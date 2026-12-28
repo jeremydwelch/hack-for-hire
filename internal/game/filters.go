@@ -9,7 +9,7 @@ import (
 )
 
 func sortLines(g *Game, args []string) []Line {
-	opts, files, err := flags(args, []string{"-r", "-n", "-rn", "-nr"}, nil)
+	opts, files, err := flags(args, []string{"-r", "-n"}, nil)
 	if err != nil {
 		return fail("sort", err)
 	}
@@ -17,10 +17,9 @@ func sortLines(g *Game, args []string) []Line {
 	if problem != nil {
 		return problem
 	}
-	_, both := first(opts, "-rn", "-nr")
 	_, numeric := opts["-n"]
 	_, reverse := opts["-r"]
-	return say(Plain, sorted(toLines(body), numeric || both, reverse || both)...)
+	return say(Plain, sorted(toLines(body), numeric, reverse)...)
 }
 
 func sorted(lines []string, numeric, reverse bool) []string {
@@ -45,16 +44,6 @@ func leadingNumber(s string) int {
 	}
 	n, _ := strconv.Atoi(s[:end]) // no number counts as 0, as in sort
 	return n
-}
-
-// first returns the value of the first name that is set.
-func first(opts map[string]string, names ...string) (string, bool) {
-	for _, n := range names {
-		if v, ok := opts[n]; ok {
-			return v, true
-		}
-	}
-	return "", false
 }
 
 func uniq(g *Game, args []string) []Line {

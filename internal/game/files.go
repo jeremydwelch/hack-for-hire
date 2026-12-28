@@ -79,19 +79,18 @@ func cat(g *Game, args []string) []Line {
 }
 
 func grep(g *Game, args []string) []Line {
-	opts, rest, err := flags(args, []string{"-r", "-i", "-v", "-ri", "-ir"}, nil)
+	opts, rest, err := flags(args, []string{"-r", "-i", "-v"}, nil)
 	if err != nil {
 		return fail("grep", err)
 	}
 	if len(rest) == 0 {
 		return usage("grep [-r] [-i] [-v] <pattern> [file or directory]")
 	}
-	_, both := first(opts, "-ri", "-ir")
 	_, tree := opts["-r"]
 	_, anyCase := opts["-i"]
 	_, invert := opts["-v"]
 	pattern := rest[0]
-	if anyCase || both {
+	if anyCase {
 		pattern = "(?i)" + pattern
 	}
 	re, err := regexp.Compile(pattern)
@@ -99,7 +98,7 @@ func grep(g *Game, args []string) []Line {
 		return say(Bad, "grep: invalid pattern")
 	}
 	keep := func(l string) bool { return re.MatchString(l) != invert }
-	if (tree || both) && len(rest) == 2 {
+	if tree && len(rest) == 2 {
 		return g.grepTree(keep, rest[1])
 	}
 	body, problem := g.input("grep", rest[1:])
