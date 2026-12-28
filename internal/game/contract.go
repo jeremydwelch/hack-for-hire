@@ -67,7 +67,8 @@ type Goal struct {
 	File string   `yaml:"file"`
 }
 
-// Step guides the player. It is done once the event When has happened.
+// Step guides the player. It is done once the event When has happened; events.go
+// lists the events.
 type Step struct {
 	Text string `yaml:"text"`
 	Hint string `yaml:"hint"`
@@ -99,6 +100,11 @@ func (c Contract) Validate() error {
 	for _, g := range c.Goals {
 		if err := checkGoal(g, hosts); err != nil {
 			return fmt.Errorf("goal %q: %w", g.Text, err)
+		}
+	}
+	for _, s := range c.Steps {
+		if err := checkEvent(c, s.When); err != nil {
+			return fmt.Errorf("step %q: %w", s.Text, err)
 		}
 	}
 	return nil

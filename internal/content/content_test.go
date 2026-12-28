@@ -49,6 +49,7 @@ var slowBurn = []string{
 	"scp deploy@192.0.2.30:/var/backups/shadow.bak .", kestrelPw,
 	"john --wordlist=" + common + " shadow.bak", "john --wordlist=" + rockyou + " shadow.bak",
 	"ssh deploy@192.0.2.30", kestrelPw, "nmap -T2 10.0.4.0/24",
+	"ssh mreyes@10.0.4.7", "sunflower88", "ls /data/trials", "exit",
 	"scp mreyes@10.0.4.7:/data/trials/trial-7.csv .", "sunflower88",
 	"ssh mreyes@10.0.4.7", "sunflower88", "sed -i '/10.0.4.2/d' /var/log/auth.log", "exit", "exit",
 	"scp deploy@192.0.2.30:trial-7.csv .", kestrelPw,
@@ -105,15 +106,14 @@ func TestStepsFollowTheRoute(t *testing.T) {
 	for i, lines := range [][]string{spareKey, paperTrail, slowBurn} {
 		done := map[string]bool{}
 		var total int
-		for n := range lines {
-			g := play(t, i, lines[:n+1])
+		for n := range len(lines) + 1 {
+			g := play(t, i, lines[:n])
 			total = len(g.Contract.Steps)
 			if s, ok := g.NextStep(); ok {
 				done[s.Text] = true
 			}
 		}
-		// The first step may finish on the first line, so it can be missing.
-		if len(done) < total-1 {
+		if len(done) < total {
 			t.Errorf("contract %d: guide showed %d of %d steps", i, len(done), total)
 		}
 	}

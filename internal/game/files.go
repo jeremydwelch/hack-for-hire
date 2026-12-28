@@ -15,7 +15,7 @@ func (g *Game) open(p string) (string, error) {
 	full := s.abs(p)
 	body, err := s.host.read(s.user, full)
 	if err == nil {
-		g.did("read", s.host.Name, full)
+		g.did(verbRead, s.host.Name, full)
 	}
 	return body, err
 }
@@ -196,7 +196,7 @@ func sed(g *Game, args []string) []Line {
 // noteClean records that the player's traces are gone from h, however they did it.
 func (g *Game) noteClean(h *Host) {
 	if h.clean() {
-		g.did("clean", h.Name)
+		g.did(verbClean, h.Name)
 	}
 }
 

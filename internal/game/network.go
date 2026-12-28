@@ -19,7 +19,7 @@ func whois(g *Game, args []string) []Line {
 	if !ok {
 		return say(Bad, "No match for domain "+args[0]+".")
 	}
-	g.did("whois", args[0])
+	g.did(verbWhois, args[0])
 	return text(Plain, record)
 }
 
@@ -37,7 +37,7 @@ func dig(g *Game, args []string) []Line {
 		return say(Bad, ";; no answer for "+rest[0])
 	}
 	h.Seen = true
-	g.did("dig", h.Domain)
+	g.did(verbDig, h.Domain)
 	return say(Plain, ";; ANSWER SECTION:", fmt.Sprintf("%s.  3600  IN  A  %s", h.Domain, h.IP))
 }
 
@@ -75,7 +75,7 @@ func nmap(g *Game, args []string) []Line {
 	var out []Line
 	for _, h := range hosts {
 		h.Seen, h.Scanned = true, true
-		g.did("nmap", h.Name)
+		g.did(verbNmap, h.Name)
 		out = append(out, scanReport(h, versions)...)
 	}
 	return append(out, Line{fmt.Sprintf("Nmap done: %d host(s) up  %s", len(hosts), price.note()), Dim})
@@ -180,7 +180,7 @@ func ssh(g *Game, args []string) []Line {
 	}
 	return g.login(args[0], func(h *Host, user string) []Line {
 		g.sessions = append(g.sessions, session{h, user, homeDir(user)})
-		g.did("ssh", h.Name)
+		g.did(verbSSH, h.Name)
 		return say(Good, "Welcome to "+h.Name+".")
 	})
 }
@@ -202,7 +202,7 @@ func scp(g *Game, args []string) []Line {
 		if err := g.save(args[1], path.Base(full), body); err != nil {
 			return say(Bad, "scp: "+args[1]+": "+err.Error())
 		}
-		g.did("scp", h.Name, full)
+		g.did(verbScp, h.Name, full)
 		return say(Good, fmt.Sprintf("%s  100%%  %d bytes", path.Base(full), len(body)))
 	})
 }
@@ -230,7 +230,7 @@ func hydra(g *Game, args []string) []Line {
 	g.spend(hydraCost)
 	h.record(fmt.Sprintf("sshd: %d failed passwords for %s from %s", len(words), user, g.addressTo(h)))
 	if pass, ok := h.Users[user]; ok && slices.Contains(words, pass) {
-		g.did("hydra", h.Name)
+		g.did(verbHydra, h.Name)
 		return say(Good, fmt.Sprintf("[22][ssh] host: %s  login: %s  password: %s  %s", h.IP, user, pass, hydraCost.note()))
 	}
 	return say(Warn, "0 valid passwords found  "+hydraCost.note())
@@ -255,7 +255,7 @@ func john(g *Game, args []string) []Line {
 	if err != nil {
 		return say(Bad, "john: "+rest[0]+": "+err.Error())
 	}
-	hashes := g.hashesIn(body)
+	hashes := g.Contract.hashesIn(body)
 	if len(hashes) == 0 {
 		return say(Bad, "No password hashes loaded")
 	}
@@ -265,14 +265,14 @@ func john(g *Game, args []string) []Line {
 
 type userHash struct{ user, hash string }
 
-func (g *Game) hashesIn(body string) []userHash {
+func (c Contract) hashesIn(body string) []userHash {
 	var out []userHash
 	for _, l := range strings.Split(body, "\n") {
 		fields := strings.Split(l, ":")
 		if len(fields) < 2 {
 			continue
 		}
-		if _, ok := g.Contract.Hashes[fields[1]]; ok {
+		if _, ok := c.Hashes[fields[1]]; ok {
 			out = append(out, userHash{fields[0], fields[1]})
 		}
 	}
@@ -284,7 +284,7 @@ func (g *Game) crack(hashes []userHash, words []string) []Line {
 	for _, h := range hashes {
 		pass := g.Contract.Hashes[h.hash]
 		if slices.Contains(words, pass) {
-			g.did("john", h.user)
+			g.did(verbJohn, h.user)
 			out = append(out, Line{fmt.Sprintf("%-16s (%s)", pass, h.user), Good})
 		}
 	}
