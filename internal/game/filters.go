@@ -8,18 +8,18 @@ import (
 	"strings"
 )
 
-func sortLines(g *Game, args []string) []Line {
+func sortLines(g *Game, args []string) result {
 	opts, files, err := flags(args, []string{"-r", "-n"}, nil)
 	if err != nil {
 		return fail("sort", err)
 	}
 	body, problem := g.input("sort", files)
-	if problem != nil {
+	if problem.failed {
 		return problem
 	}
 	_, numeric := opts["-n"]
 	_, reverse := opts["-r"]
-	return say(Plain, sorted(toLines(body), numeric, reverse)...)
+	return show(Plain, sorted(toLines(body), numeric, reverse)...)
 }
 
 func sorted(lines []string, numeric, reverse bool) []string {
@@ -46,17 +46,17 @@ func leadingNumber(s string) int {
 	return n
 }
 
-func uniq(g *Game, args []string) []Line {
+func uniq(g *Game, args []string) result {
 	opts, files, err := flags(args, []string{"-c"}, nil)
 	if err != nil {
 		return fail("uniq", err)
 	}
 	body, problem := g.input("uniq", files)
-	if problem != nil {
+	if problem.failed {
 		return problem
 	}
 	_, count := opts["-c"]
-	return say(Plain, collapse(toLines(body), count)...)
+	return show(Plain, collapse(toLines(body), count)...)
 }
 
 // collapse merges equal neighbours, which is why uniq needs sorted input.
@@ -77,7 +77,7 @@ func collapse(lines []string, count bool) []string {
 	return out
 }
 
-func wc(g *Game, args []string) []Line {
+func wc(g *Game, args []string) result {
 	_, files, err := flags(args, []string{"-l"}, nil)
 	if err != nil {
 		return fail("wc", err)
@@ -86,21 +86,21 @@ func wc(g *Game, args []string) []Line {
 		return usage("wc -l [file]")
 	}
 	body, problem := g.input("wc", files)
-	if problem != nil {
+	if problem.failed {
 		return problem
 	}
-	return say(Plain, strconv.Itoa(len(toLines(body))))
+	return show(Plain, strconv.Itoa(len(toLines(body))))
 }
 
-func head(g *Game, args []string) []Line {
+func head(g *Game, args []string) result {
 	return g.slice("head", args, func(lines []string, n int) []string { return lines[:n] })
 }
 
-func tail(g *Game, args []string) []Line {
+func tail(g *Game, args []string) result {
 	return g.slice("tail", args, func(lines []string, n int) []string { return lines[len(lines)-n:] })
 }
 
-func (g *Game) slice(cmd string, args []string, pick func([]string, int) []string) []Line {
+func (g *Game) slice(cmd string, args []string, pick func([]string, int) []string) result {
 	opts, files, err := flags(args, nil, []string{"-n"})
 	if err != nil {
 		return fail(cmd, err)
@@ -108,18 +108,18 @@ func (g *Game) slice(cmd string, args []string, pick func([]string, int) []strin
 	n := 10
 	if v, ok := opts["-n"]; ok {
 		if n, err = strconv.Atoi(v); err != nil || n < 0 {
-			return say(Bad, cmd+": invalid number of lines: '"+v+"'")
+			return bad(cmd + ": invalid number of lines: '" + v + "'")
 		}
 	}
 	body, problem := g.input(cmd, files)
-	if problem != nil {
+	if problem.failed {
 		return problem
 	}
 	lines := toLines(body)
-	return say(Plain, pick(lines, min(n, len(lines)))...)
+	return show(Plain, pick(lines, min(n, len(lines)))...)
 }
 
-func cut(g *Game, args []string) []Line {
+func cut(g *Game, args []string) result {
 	opts, files, err := flags(args, nil, []string{"-d", "-f"})
 	if err != nil {
 		return fail("cut", err)
@@ -133,13 +133,13 @@ func cut(g *Game, args []string) []Line {
 		sep = "\t"
 	}
 	if len([]rune(sep)) != 1 {
-		return say(Bad, "cut: the delimiter must be a single character")
+		return bad("cut: the delimiter must be a single character")
 	}
 	body, problem := g.input("cut", files)
-	if problem != nil {
+	if problem.failed {
 		return problem
 	}
-	return say(Plain, column(toLines(body), sep, field)...)
+	return show(Plain, column(toLines(body), sep, field)...)
 }
 
 // column picks one field per line. Lines without the separator pass through, as in cut.

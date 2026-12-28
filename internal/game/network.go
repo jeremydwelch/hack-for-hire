@@ -10,20 +10,20 @@ import (
 	"time"
 )
 
-func whois(g *Game, args []string) []Line {
+func whois(g *Game, args []string) result {
 	if len(args) != 1 {
 		return usage("whois <domain>")
 	}
 	g.spend(lookupCost)
 	record, ok := g.Contract.Whois[args[0]]
 	if !ok {
-		return say(Bad, "No match for domain "+args[0]+".")
+		return bad("No match for domain " + args[0] + ".")
 	}
 	g.did(verbWhois, args[0])
-	return text(Plain, record)
+	return result{out: text(Plain, record)}
 }
 
-func dig(g *Game, args []string) []Line {
+func dig(g *Game, args []string) result {
 	_, rest, err := flags(args, nil, nil)
 	if err != nil {
 		return fail("dig", err)
@@ -34,14 +34,14 @@ func dig(g *Game, args []string) []Line {
 	g.spend(lookupCost)
 	h := g.find(rest[0])
 	if h == nil || h.Domain != rest[0] {
-		return say(Bad, ";; no answer for "+rest[0])
+		return bad(";; no answer for " + rest[0])
 	}
 	h.Seen = true
 	g.did(verbDig, h.Domain)
-	return say(Plain, ";; ANSWER SECTION:", fmt.Sprintf("%s.  3600  IN  A  %s", h.Domain, h.IP))
+	return show(Plain, ";; ANSWER SECTION:", fmt.Sprintf("%s.  3600  IN  A  %s", h.Domain, h.IP))
 }
 
-func nmap(g *Game, args []string) []Line {
+func nmap(g *Game, args []string) result {
 	opts, rest, err := flags(args, []string{"-sV"}, []string{"-T"})
 	if err != nil {
 		return fail("nmap", err)
@@ -55,7 +55,7 @@ func nmap(g *Game, args []string) []Line {
 	}
 	price, ok := scanCosts[timing]
 	if !ok {
-		return say(Bad, "nmap: timing must be -T1 to -T5")
+		return bad("nmap: timing must be -T1 to -T5")
 	}
 	hosts, err := g.scanTargets(rest[0])
 	if err != nil {
@@ -70,7 +70,7 @@ func nmap(g *Game, args []string) []Line {
 	}
 	g.spend(price)
 	if len(hosts) == 0 {
-		return say(Plain, "Nmap done: 0 hosts up")
+		return show(Plain, "Nmap done: 0 hosts up")
 	}
 	var out []Line
 	for _, h := range hosts {
@@ -78,7 +78,7 @@ func nmap(g *Game, args []string) []Line {
 		g.did(verbNmap, h.Name)
 		out = append(out, scanReport(h, versions)...)
 	}
-	return append(out, Line{fmt.Sprintf("Nmap done: %d host(s) up  %s", len(hosts), price.note()), Dim})
+	return result{out: append(out, Line{fmt.Sprintf("Nmap done: %d host(s) up  %s", len(hosts), price.note()), Dim})}
 }
 
 func (g *Game) scanTargets(target string) ([]*Host, error) {
@@ -115,7 +115,7 @@ func scanReport(h *Host, versions bool) []Line {
 	return out
 }
 
-func curl(g *Game, args []string) []Line {
+func curl(g *Game, args []string) result {
 	opts, rest, err := flags(args, []string{"-s", "-O"}, nil)
 	if err != nil {
 		return fail("curl", err)
@@ -128,37 +128,37 @@ func curl(g *Game, args []string) []Line {
 		return fail("curl", err)
 	}
 	if _, saveIt := opts["-O"]; !saveIt {
-		return text(Plain, body)
+		return result{out: text(Plain, body)}
 	}
 	if strings.HasSuffix(page, "/") {
-		return say(Bad, "curl: (23) that page has no file name to save as")
+		return bad("curl: (23) that page has no file name to save as")
 	}
 	if err := g.save(".", path.Base(page), body); err != nil {
 		return fail("curl", err)
 	}
-	return say(Good, "Saved "+path.Base(page))
+	return show(Good, "Saved "+path.Base(page))
 }
 
 // login asks for a password and calls then once it is right.
-func (g *Game) login(target string, then func(h *Host, user string) []Line) []Line {
+func (g *Game) login(target string, then func(h *Host, user string) result) result {
 	user, name, ok := strings.Cut(target, "@")
 	if !ok || user == "" {
-		return say(Bad, "say who to log in as: user@host")
+		return bad("say who to log in as: user@host")
 	}
 	g.spend(loginCost)
 	h := g.reach(name)
 	if h == nil {
-		return say(Bad, "ssh: connect to host "+name+" port 22: Connection timed out")
+		return bad("ssh: connect to host " + name + " port 22: Connection timed out")
 	}
 	if !h.runs("ssh") {
-		return say(Bad, "ssh: connect to host "+name+" port 22: Connection refused")
+		return bad("ssh: connect to host " + name + " port 22: Connection refused")
 	}
 	g.pending = g.checkPassword(h, user, 3, then)
-	return nil
+	return result{}
 }
 
-func (g *Game) checkPassword(h *Host, user string, tries int, then func(*Host, string) []Line) func(string) []Line {
-	return func(typed string) []Line {
+func (g *Game) checkPassword(h *Host, user string, tries int, then func(*Host, string) result) func(string) result {
+	return func(typed string) result {
 		if want, ok := h.Users[user]; ok && typed == want {
 			h.Access = true
 			h.record(fmt.Sprintf("sshd: Accepted password for %s from %s", user, g.addressTo(h)))
@@ -167,47 +167,47 @@ func (g *Game) checkPassword(h *Host, user string, tries int, then func(*Host, s
 		h.record(fmt.Sprintf("sshd: Failed password for %s from %s", user, g.addressTo(h)))
 		g.spend(wrongPasswordCost)
 		if tries == 1 {
-			return say(Bad, user+"@"+h.Name+": Permission denied (publickey,password).")
+			return bad(user + "@" + h.Name + ": Permission denied (publickey,password).")
 		}
 		g.pending = g.checkPassword(h, user, tries-1, then)
-		return say(Bad, "Permission denied, please try again. "+wrongPasswordCost.note())
+		return bad("Permission denied, please try again. " + wrongPasswordCost.note())
 	}
 }
 
-func ssh(g *Game, args []string) []Line {
+func ssh(g *Game, args []string) result {
 	if len(args) != 1 {
 		return usage("ssh <user>@<host>")
 	}
-	return g.login(args[0], func(h *Host, user string) []Line {
+	return g.login(args[0], func(h *Host, user string) result {
 		g.sessions = append(g.sessions, session{h, user, homeDir(user)})
 		g.did(verbSSH, h.Name)
-		return say(Good, "Welcome to "+h.Name+".")
+		return show(Good, "Welcome to "+h.Name+".")
 	})
 }
 
-func scp(g *Game, args []string) []Line {
+func scp(g *Game, args []string) result {
 	if len(args) != 2 {
 		return usage("scp <user>@<host>:<file> <where to save it>")
 	}
 	target, file, ok := strings.Cut(args[0], ":")
 	if !ok {
-		return say(Warn, "scp: only copying from another machine is simulated: scp user@host:file .")
+		return warn("scp: only copying from another machine is simulated: scp user@host:file .")
 	}
-	return g.login(target, func(h *Host, user string) []Line {
+	return g.login(target, func(h *Host, user string) result {
 		full := resolve(homeDir(user), homeDir(user), file)
 		body, err := h.read(user, full)
 		if err != nil {
-			return say(Bad, "scp: "+file+": "+err.Error())
+			return bad("scp: " + file + ": " + err.Error())
 		}
 		if err := g.save(args[1], path.Base(full), body); err != nil {
-			return say(Bad, "scp: "+args[1]+": "+err.Error())
+			return bad("scp: " + args[1] + ": " + err.Error())
 		}
 		g.did(verbScp, h.Name, full)
-		return say(Good, fmt.Sprintf("%s  100%%  %d bytes", path.Base(full), len(body)))
+		return show(Good, fmt.Sprintf("%s  100%%  %d bytes", path.Base(full), len(body)))
 	})
 }
 
-func hydra(g *Game, args []string) []Line {
+func hydra(g *Game, args []string) result {
 	opts, rest, err := flags(args, nil, []string{"-l", "-P"})
 	if err != nil {
 		return fail("hydra", err)
@@ -217,47 +217,47 @@ func hydra(g *Game, args []string) []Line {
 	}
 	words, err := g.wordlist(opts["-P"])
 	if err != nil {
-		return say(Bad, "hydra: "+opts["-P"]+": "+err.Error())
+		return bad("hydra: " + opts["-P"] + ": " + err.Error())
 	}
 	h := g.reach(strings.TrimPrefix(rest[0], "ssh://"))
 	if h == nil || !h.runs("ssh") {
-		return say(Bad, "hydra: could not connect to "+rest[0])
+		return bad("hydra: could not connect to " + rest[0])
 	}
 	if g.Alert() == Hunting {
-		return say(Bad, "hydra: connection refused. The admins are blocking password guessing.")
+		return bad("hydra: connection refused. The admins are blocking password guessing.")
 	}
 	user := opts["-l"]
 	g.spend(hydraCost)
 	h.record(fmt.Sprintf("sshd: %d failed passwords for %s from %s", len(words), user, g.addressTo(h)))
 	if pass, ok := h.Users[user]; ok && slices.Contains(words, pass) {
 		g.did(verbHydra, h.Name)
-		return say(Good, fmt.Sprintf("[22][ssh] host: %s  login: %s  password: %s  %s", h.IP, user, pass, hydraCost.note()))
+		return show(Good, fmt.Sprintf("[22][ssh] host: %s  login: %s  password: %s  %s", h.IP, user, pass, hydraCost.note()))
 	}
-	return say(Warn, "0 valid passwords found  "+hydraCost.note())
+	return show(Warn, "0 valid passwords found  "+hydraCost.note())
 }
 
-func john(g *Game, args []string) []Line {
+func john(g *Game, args []string) result {
 	opts, rest, err := flags(args, nil, []string{"--wordlist"})
 	if err != nil {
 		return fail("john", err)
 	}
 	if !g.atHome() {
-		return say(Bad, "john: command not found (it is on your own machine)")
+		return bad("john: command not found (it is on your own machine)")
 	}
 	if opts["--wordlist"] == "" || len(rest) != 1 {
 		return usage("john --wordlist=<wordlist> <file with hashes>")
 	}
 	words, err := g.wordlist(opts["--wordlist"])
 	if err != nil {
-		return say(Bad, "john: "+opts["--wordlist"]+": "+err.Error())
+		return bad("john: " + opts["--wordlist"] + ": " + err.Error())
 	}
 	body, err := g.open(rest[0])
 	if err != nil {
-		return say(Bad, "john: "+rest[0]+": "+err.Error())
+		return bad("john: " + rest[0] + ": " + err.Error())
 	}
 	hashes := g.Contract.hashesIn(body)
 	if len(hashes) == 0 {
-		return say(Bad, "No password hashes loaded")
+		return bad("No password hashes loaded")
 	}
 	g.spend(cost{time: min(g.crackTime(opts["--wordlist"]), g.Remaining())})
 	return g.crack(hashes, words)
@@ -279,7 +279,7 @@ func (c Contract) hashesIn(body string) []userHash {
 	return out
 }
 
-func (g *Game) crack(hashes []userHash, words []string) []Line {
+func (g *Game) crack(hashes []userHash, words []string) result {
 	var out []Line
 	for _, h := range hashes {
 		pass := g.Contract.Hashes[h.hash]
@@ -288,7 +288,7 @@ func (g *Game) crack(hashes []userHash, words []string) []Line {
 			out = append(out, Line{fmt.Sprintf("%-16s (%s)", pass, h.user), Good})
 		}
 	}
-	return append(out, Line{fmt.Sprintf("%d of %d hashes cracked", len(out), len(hashes)), Plain})
+	return result{out: append(out, Line{fmt.Sprintf("%d of %d hashes cracked", len(out), len(hashes)), Plain})}
 }
 
 func (g *Game) crackTime(list string) time.Duration {

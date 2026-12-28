@@ -229,6 +229,32 @@ func TestSorted(t *testing.T) {
 	}
 }
 
+func TestResults(t *testing.T) {
+	cases := map[string]struct {
+		out, errs int // lines
+		failed    bool
+	}{
+		"cat /log":                {out: 4},
+		"cat /nope /etc/motd":     {out: 1, errs: 1, failed: true},
+		"grep x /log":             {out: 3},
+		"grep nothing /log":       {failed: true},
+		"grep -r nothing /log":    {failed: true},
+		"cat /nope | wc -l":       {out: 1, errs: 1},
+		"cat /log | grep nothing": {failed: true},
+		"cd /nope":                {errs: 1, failed: true},
+		"cd /etc":                 {},
+		"man":                     {errs: 1, failed: true},
+		"nope":                    {errs: 1, failed: true},
+		"hydra -l x -P /words.txt ssh://web | grep valid": {out: 1}, // an amber line is still output
+	}
+	for line, want := range cases {
+		r := testGame().runLine(line)
+		if len(r.out) != want.out || len(r.errs) != want.errs || r.failed != want.failed {
+			t.Errorf("%q: got %+v, want %+v", line, r, want)
+		}
+	}
+}
+
 func TestPipeDoesNotLeakIntoTheNextLine(t *testing.T) {
 	if out := exec(testGame(), "ls | wc -l", "wc -l"); !strings.Contains(out, "pipe something into it") {
 		t.Fatalf("second wc read old input: %q", out)
