@@ -23,7 +23,7 @@ func (g *Game) open(p string) (string, error) {
 func pwd(g *Game, _ []string) []Line { return say(Plain, g.here().cwd) }
 
 func ls(g *Game, args []string) []Line {
-	_, rest, err := flags(args, []string{"-l", "-a", "-la", "-al"}, nil)
+	_, rest, err := flags(args, nil, nil)
 	if err != nil {
 		return fail("ls", err)
 	}

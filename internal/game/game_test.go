@@ -43,6 +43,7 @@ func TestCommandReplies(t *testing.T) {
 	}{
 		"unknown command":      {[]string{"foo"}, "foo: command not found"},
 		"unsupported option":   {[]string{"nmap -A web"}, "-A is not simulated"},
+		"ls -l":                {[]string{"ls -l"}, "-l is not simulated"},
 		"hidden host":          {[]string{"ssh amy@db"}, "timed out"},
 		"hidden host from web": {append(login, "ssh amy@db", "pw"), "Welcome to db"},
 		"sweep from outside":   {[]string{"nmap 10.0.0.0/24"}, "0 hosts up"},
