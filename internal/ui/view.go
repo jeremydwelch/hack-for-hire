@@ -60,7 +60,7 @@ func (m Model) board() string {
 		out = append(out, m.boardRow(i))
 	}
 	out = append(out, "", m.boardDetail(), "")
-	if len(m.done) == len(m.contracts) {
+	if m.progress.AllDone(m.contracts) {
 		out = append(out, title.Render("That's the whole demo. Thanks for playing."), "")
 	}
 	out = append(out, dim.Render("up/down choose, enter accept, q quit"))
@@ -70,7 +70,7 @@ func (m Model) board() string {
 func (m Model) boardRow(i int) string {
 	c, mark, style := m.contracts[i], "      ", lineStyles[game.Plain]
 	switch {
-	case m.done[i]:
+	case m.progress.Done[c.ID]:
 		mark, style = "done  ", lineStyles[game.Good]
 	case !m.unlocked(i):
 		mark, style = "locked", dim
