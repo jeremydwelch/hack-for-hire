@@ -30,6 +30,7 @@ Layout:
   private ranges) and `.example` domains.
 - If an option of a real tool isn't simulated, say so instead of ignoring it.
 - Every command needs a man page, and every contract step needs a hint.
+- A step's `when` is one of the events listed in `internal/game/events.go`.
 - Every cost lives in `internal/game/costs.go`. When a cost or rule changes, update
   DESIGN.md in the same PR.
 

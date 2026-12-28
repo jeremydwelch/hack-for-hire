@@ -33,7 +33,7 @@ func (g *Game) fetch(from *Host, address string) (page, body string, err error) 
 	if !ok {
 		return "", "", errNotFound
 	}
-	g.did("web", h.Name, page)
+	g.did(verbWeb, h.Name, page)
 	return page, body, nil
 }
 

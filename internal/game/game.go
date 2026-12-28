@@ -129,9 +129,6 @@ func (g *Game) dispatch(line string) []Line {
 	return g.runLine(line)
 }
 
-// did records an event for the guide.
-func (g *Game) did(parts ...string) { g.events[strings.Join(parts, " ")] = true }
-
 // NextStep returns the step after the last one done, so shortcuts skip ahead.
 func (g *Game) NextStep() (Step, bool) {
 	next := 0
