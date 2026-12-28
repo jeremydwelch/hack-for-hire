@@ -84,7 +84,11 @@ func (m Model) boardRow(i int) string {
 
 func (m Model) boardDetail() string {
 	if !m.unlocked(m.choice) {
-		return dim.Render("Finish " + m.contracts[m.choice-1].Title + " to unlock this contract.")
+		before := m.contracts[m.choice-1].Title
+		if m.refused {
+			return lineStyles[game.Warn].Render("Locked: finish " + before + " first.")
+		}
+		return dim.Render("Finish " + before + " to unlock this contract.")
 	}
 	c := m.contracts[m.choice]
 	return title.Render("Client  ") + c.Client + "\n" + title.Render("Teaches ") + c.Teaches
