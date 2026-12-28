@@ -1,0 +1,162 @@
+ip: 198.51.100.99
+
+wordlists:
+  /usr/share/wordlists/common.txt: 10m
+  /usr/share/wordlists/rockyou.txt: 9h
+
+home:
+  /usr/share/wordlists/common.txt: |
+    # the 200 most common passwords (excerpt)
+    123456
+    password
+    admin
+    changeme
+    letmein
+    letmein2019
+    qwerty
+    welcome1
+  /usr/share/wordlists/rockyou.txt: |
+    # 14 million leaked passwords (excerpt)
+    123456
+    password
+    iloveyou
+    princess
+    letmein2019
+    sunflower88
+    dragon
+    trustno1
+
+man:
+  browser: |
+    browser [address]            or press Ctrl+B
+    Your web browser. It runs on your own machine, so it can't open
+    sites that only exist inside someone else's network.
+      up/down choose a link    enter open it    left go back
+      Ctrl+L  type an address
+      Ctrl+U  view source: the page as the server sent it, with
+              notes the developers left in <!-- comments -->
+      Ctrl+B  back to the terminal
+    curl fetches the same pages as source, ready for pipes.
+  man: |
+    man <command>
+    Explain a command, with examples.
+  ls: |
+    ls [dir]
+    List the files in a directory. Names ending in / are directories.
+  cd: |
+    cd [dir]
+    Move to a directory. "cd .." goes up one, "cd" alone goes home.
+  pwd: |
+    pwd
+    Print the directory you are in.
+  cat: |
+    cat <file>...
+    Print files to the screen.
+  whoami: |
+    whoami
+    Print the user you are logged in as. What you can read depends on it.
+  grep: |
+    grep [-r] [-i] [-v] <pattern> [file or dir]
+    Keep the lines that match a pattern. -r searches a whole
+    directory, -i ignores upper and lower case, -v keeps the lines
+    that do NOT match.
+      grep -ri password /var/www
+      cat auth.log | grep Failed
+  pipe: |
+    <command> | <command>
+    Send what one command prints into the next one. Small tools
+    joined together answer big questions:
+      cat auth.log | grep Failed | wc -l     how many failures?
+    Tools that read from a pipe: cat grep sort uniq cut head tail wc
+  sort: |
+    sort [-n] [-r] [file]
+    Put lines in order. -n compares numbers, -r reverses.
+      sort -rn    biggest number first
+  uniq: |
+    uniq [-c] [file]
+    Merge repeated lines. -c counts them. It only compares
+    neighbours, so sort first:
+      sort names.txt | uniq -c | sort -rn     most common first
+  cut: |
+    cut -d '<separator>' -f <number> [file]
+    Keep one column of each line. To get the third word:
+      cut -d ' ' -f 3 visits.log
+  head: |
+    head [-n <count>] [file]
+    Keep the first lines, 10 unless you say otherwise.
+  tail: |
+    tail [-n <count>] [file]
+    Keep the last lines, 10 unless you say otherwise.
+  wc: |
+    wc -l [file]
+    Count lines.
+  whois: |
+    whois <domain>
+    Show who registered a domain. It asks a public registry, never the
+    target, so the target cannot notice. This is passive recon.
+      whois example.com
+  dig: |
+    dig <domain>
+    Ask DNS for the address behind a name. Also passive.
+      dig example.com
+  nmap: |
+    nmap [-sV] [-T1..-T5] <host or network>
+    Find open ports. Each open port is a program you could talk to.
+      nmap 203.0.113.10          one machine
+      nmap 10.0.4.0/24           every 10.0.4.x address
+    -sV   also ask each program for its version (louder)
+    -T    speed. -T2 takes 45m and is nearly silent, -T3 is normal,
+          -T4 takes 2m and is loud.
+  curl: |
+    curl [-O] http://<host>/<path>
+    Fetch a web page. It looks like any other visitor. -O saves it.
+    Worth trying on any site: /robots.txt, the list of pages the
+    owner asks search engines to skip.
+  ssh: |
+    ssh <user>@<host>
+    Log in to a shell on another machine. Every attempt is written
+    to /var/log/auth.log over there, with your address.
+    "exit" brings you back.
+  scp: |
+    scp <user>@<host>:<file> <where>
+    Copy a file from another machine to this one, using an ssh
+    login. It is logged like any other login.
+      scp anna@203.0.113.10:/home/anna/notes.txt .
+    The final dot means "here".
+  hydra: |
+    hydra -l <user> -P <wordlist> ssh://<host>
+    Try every password in a list against a live login. Fast, but
+    each failure is logged on the target, so it is very loud.
+      hydra -l anna -P /usr/share/wordlists/common.txt ssh://203.0.113.10
+  john: |
+    john --wordlist=<wordlist> <file>
+    Crack password hashes. Systems store a hash, a one-way scramble,
+    instead of the password. john scrambles each guess and compares.
+    It runs on your own machine: silent, but big lists take hours.
+      john --wordlist=/usr/share/wordlists/rockyou.txt shadow.bak
+  sed: |
+    sed -i '/<pattern>/d' <file>
+    Delete the lines that match a pattern, in place. Removing only
+    your own lines looks better than a log that vanished.
+      sed -i '/198.51.100.99/d' /var/log/auth.log
+    In this game any login may edit the log. Real systems normally
+    need root for that.
+  rm: |
+    rm <file>
+    Delete a file. There is no undo.
+  sleep: |
+    sleep <time>
+    Wait, e.g. "sleep 3h". Noise fades by 2 an hour, but the
+    deadline gets closer.
+  exit: |
+    exit
+    Close the current ssh session and go back one machine.
+  hint: |
+    hint
+    Explain how to do the next step.
+  goals: |
+    goals
+    List what the client wants.
+  help: |
+    help
+    List every command.

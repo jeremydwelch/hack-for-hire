@@ -1,0 +1,140 @@
+title: Paper Trail
+client: Eastside Tenants Union
+level: easy
+teaches: whois, dig, robots.txt, grep, clearing logs
+pay: 400
+deadline: 48h
+brief: |
+  CONTRACT: Paper Trail
+  From: Eastside Tenants Union
+
+  Greyline Lettings says nobody's deposit was
+  ever withheld. A former clerk says there is a
+  second ledger. We want it.
+
+  All we have is their website,
+  greyline.example. Do not get noticed, and take
+  your name out of their login records. Two
+  days.
+success: |
+  From: Eastside Tenants Union
+  Two hundred and eleven deposits. All in one
+  tidy file. Our lawyer actually laughed.
+whois:
+  greyline.example: |
+    Domain: greyline.example
+    Registrant: Greyline Lettings Ltd
+    Tech contact: Tunde Okafor
+    Tech email: tokafor@greyline.example
+hosts:
+  - name: greyline-web
+    ip: 198.51.100.20
+    domain: greyline.example
+    ports:
+      - {number: 22, service: ssh, version: OpenSSH 8.9}
+      - {number: 80, service: http, version: nginx 1.18}
+    users: {tokafor: letmein2019}
+    web:
+      /: |
+        <h1>Greyline Lettings</h1>
+        <p>Homes you can trust.</p>
+        <!-- new site is live, old one still in /old/ - tunde -->
+
+        <a href="/deposits">Your deposit</a>
+        <a href="/team">Our team</a>
+      /deposits: |
+        <h1>Your deposit</h1>
+        <p>Every deposit is returned in full. Always.</p>
+        <p>Carpets are inspected very carefully.</p>
+
+        <a href="/">Home</a>
+      /team: |
+        <h1>Our team</h1>
+        <p>Gordon Greyline, founder</p>
+        <p>Tunde Okafor, website and computers</p>
+        <p>Accounts: position open (again)</p>
+
+        <a href="/">Home</a>
+      /robots.txt: |
+        User-agent: *
+        Disallow: /old/
+      /old/: |
+        <h1>Index of /old/</h1>
+        <a href="config.bak">config.bak</a>
+        <a href="index.html">index.html</a>
+      /old/index.html: |
+        <h1>Greyline Lettings</h1>
+        <p>Under construction since 2016.</p>
+      /old/config.bak: |
+        # old site settings, REMOVE BEFORE LAUNCH -tunde
+        db_name = greyline
+        db_user = tokafor
+        db_pass = letmein2019
+    files:
+      /home/tokafor/todo.txt: |
+        - stop using the same password everywhere
+        - ask why accounts keeps two ledgers in /srv
+      /srv/accounts/ledger-2025.csv: |
+        flat,deposit,returned
+        12b,900,900
+        14a,850,850
+      /srv/accounts/archive/ledger-internal.csv: |
+        flat,deposit,returned,withheld,reason_given
+        12b,900,0,900,"carpet"
+        14a,850,0,850,"carpet"
+      /srv/web/readme.txt: |
+        Copy new pages here. Do not copy config files. AGAIN.
+      /var/log/auth.log: |
+        sshd: Accepted password for tokafor from 192.0.2.41
+        sshd: Accepted password for tokafor from 192.0.2.41
+goals:
+  - {text: Get the second ledger, type: steal, host: greyline-web, file: /srv/accounts/archive/ledger-internal.csv}
+  - {text: Clear your logins, type: clean, host: greyline-web}
+steps:
+  - text: Find out who runs the site
+    when: whois greyline.example
+    hint: |
+      Start with public records. The target can't see you
+      reading them:  whois greyline.example
+      Email names are often login names too.
+  - text: Find the server's address
+    when: dig greyline.example
+    hint: |
+      DNS turns a name into an address:
+        dig greyline.example
+  - text: See what the site hides
+    when: web greyline-web /robots.txt
+    hint: |
+      robots.txt lists pages the owner wants search engines
+      to skip. That makes it a good place to look. Open
+      greyline.example/robots.txt in your browser (Ctrl+B),
+      or use curl.
+  - text: Dig through the old site
+    when: web greyline-web /old/config.bak
+    hint: |
+      Open /old/ and see what was left behind. Backups of
+      settings files often hold passwords.
+      (Guessing with hydra also works. It is much louder.)
+  - text: Log in
+    when: ssh greyline-web
+    hint: |
+      People reuse passwords. Try the one from the backup:
+        ssh tokafor@greyline.example
+  - text: Find the second ledger
+    when: read greyline-web /srv/accounts/archive/ledger-internal.csv
+    hint: |
+      grep -r searches every file under a directory:
+        grep -r withheld /srv
+      Then cat the file it finds.
+  - text: Copy it home
+    when: scp greyline-web /srv/accounts/archive/ledger-internal.csv
+    hint: |
+      From your own machine (exit first):
+        scp tokafor@greyline.example:<full path> .
+  - text: Clear your logins
+    when: clean greyline-web
+    hint: |
+      scp is logged as a login too, so do this last. Log in,
+      look at /var/log/auth.log, and delete only your lines:
+        sed -i '/198.51.100.99/d' /var/log/auth.log
+      Then exit.

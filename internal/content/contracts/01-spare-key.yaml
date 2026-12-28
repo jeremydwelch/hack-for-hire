@@ -1,0 +1,82 @@
+title: Spare Key
+client: Marta, Corner Crumb bakery
+level: beginner
+teaches: nmap, web browser, ssh, scp
+pay: 150
+deadline: 72h
+targets: [crumbbox]
+brief: |
+  CONTRACT: Spare Key
+  From: Marta, Corner Crumb bakery
+
+  The man who set up our back office box moved
+  away and never gave me the login. My
+  grandmother's recipes are on it. It's my box,
+  so I say go ahead.
+
+  Its address is 203.0.113.10. Bring me
+  recipes.txt. You have three days.
+success: |
+  From: Marta
+  You found them! And the password was WHAT?
+  I'm changing it tonight.
+hosts:
+  - name: crumbbox
+    ip: 203.0.113.10
+    ports:
+      - {number: 22, service: ssh, version: OpenSSH 8.2}
+      - {number: 80, service: http, version: BakeryBox 1.4}
+    users: {baker: changeme}
+    web:
+      /: |
+        <h1>BakeryBox 1.4</h1>
+        <p>Setup is complete!</p>
+
+        <p>New here? Read the <a href="/setup">setup guide</a>.</p>
+      /setup: |
+        <h1>Setup guide</h1>
+        <p>Log in over ssh with the default account.</p>
+          user: baker
+          password: changeme
+
+        <p>Please change this password after setup.</p>
+        <p><a href="/">Home</a></p>
+    files:
+      /home/baker/recipes.txt: |
+        Rye, the long way. Start on Thursday.
+        Never tell Gerald about the orange peel.
+      /home/baker/orders/monday.txt: |
+        40 rolls, 12 rye, 1 cake (Gerald)
+      /var/log/auth.log: |
+        sshd: Accepted password for baker from 192.0.2.8
+goals:
+  - {text: Get recipes.txt, type: steal, host: crumbbox, file: /home/baker/recipes.txt}
+steps:
+  - text: Scan the box
+    when: nmap crumbbox
+    hint: |
+      Every open port is a program you could talk to.
+      Find them with:  nmap 203.0.113.10
+  - text: Look at its website
+    when: web crumbbox /setup
+    hint: |
+      Port 80 is a web server. Press Ctrl+B to open your web
+      browser and go to 203.0.113.10, then look around.
+      Up and down choose a link, enter opens it.
+      Ctrl+B again returns here.
+  - text: Log in
+    when: ssh crumbbox
+    hint: |
+      Port 22 is ssh, a remote shell. The guide gave away
+      the default login:  ssh baker@203.0.113.10
+  - text: Find the recipes
+    when: read crumbbox /home/baker/recipes.txt
+    hint: |
+      ls lists files and cat prints one:
+        ls
+        cat recipes.txt
+  - text: Copy the file home
+    when: scp crumbbox /home/baker/recipes.txt
+    hint: |
+      Type exit to get back to your machine, then:
+        scp baker@203.0.113.10:/home/baker/recipes.txt .
