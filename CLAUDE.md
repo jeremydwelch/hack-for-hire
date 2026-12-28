@@ -1,8 +1,13 @@
 # CLAUDE.md
 
-Guidance for Claude Code sessions in this repo. [PLAN.md](PLAN.md) has the
-design and what's next. [IDEAS.md](IDEAS.md) holds ideas we aren't ready to
-build: don't build one until the owner moves it to PLAN.md.
+Guidance for Claude Code sessions in this repo.
+
+- [DESIGN.md](DESIGN.md): the principles. Read it before planning or building a
+  feature or contract, and run its checklist. If a request conflicts with a
+  principle, say so before building.
+- [PLAN.md](PLAN.md): what we're building, in what order.
+- [IDEAS.md](IDEAS.md): ideas we aren't ready to build. Don't build one until the
+  owner moves it to PLAN.md.
 
 ## What this is
 
@@ -17,20 +22,15 @@ Layout:
 - `internal/content`: contracts, man pages and wordlists as YAML.
 - `internal/ui`: contract board, terminal, network map and web browser.
 
-## Rules of the game's design
+## Building within the design
 
-- **Everything is simulated.** Never open a real network connection, run a real
-  command or read the player's files. Hosts, companies, people and exploits are
-  invented. Use reserved addresses (`192.0.2.0/24`, `198.51.100.0/24`,
-  `203.0.113.0/24`, private ranges) and `.example` domains.
-- **Stay faithful to the real tools.** Same names, options and output shape. If an
-  option isn't simulated, say so instead of ignoring it. Man pages admit where
-  the game simplifies.
-- **No real-time pressure.** Commands spend game time. The player can always stop
-  and think. Tension comes from noise and deadlines.
-- **Quiet is slow, fast is loud.** New actions need a cost in time, noise or both.
-- **Teach in small steps.** A contract adds a few new ideas and reuses old ones.
-  Every step has a hint, and every command has a man page.
+- Never open a real network connection, run a real command or read the player's
+  files.
+- Use reserved addresses (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`,
+  private ranges) and `.example` domains.
+- If an option of a real tool isn't simulated, say so instead of ignoring it.
+- Every command needs a man page, and every contract step needs a hint.
+- When a cost or rule changes, update DESIGN.md in the same PR.
 
 ## Code conventions
 

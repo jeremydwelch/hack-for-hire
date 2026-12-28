@@ -1,7 +1,8 @@
 # Ideas
 
-Ideas we aren't ready to build. Nothing here is a commitment. When one is ready,
-move it to [PLAN.md](PLAN.md) and delete it here.
+Ideas we aren't ready to build. Nothing here is a commitment. When one passes the
+checklist in [DESIGN.md](DESIGN.md#before-building-a-feature), move it to
+[PLAN.md](PLAN.md) and delete it here.
 
 ## Mechanics
 

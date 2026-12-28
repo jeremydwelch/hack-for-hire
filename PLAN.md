@@ -1,8 +1,8 @@
 # Hack for Hire: plan
 
-The goal, the design, the phases and what's still open. The code still uses an
-earlier working title, Blast Radius. Ideas we haven't committed to are in
-[IDEAS.md](IDEAS.md).
+The goal, the phases and what's still open. [DESIGN.md](DESIGN.md) has the
+principles every feature must follow. Ideas we haven't committed to are in
+[IDEAS.md](IDEAS.md). The code still uses an earlier working title, Blast Radius.
 
 ## Goal
 
@@ -13,49 +13,7 @@ A terminal game where you are a hacker for hire:
    game recognises a real terminal.
 3. Start easy and build up in **guided steps** to advanced hacking and scripting.
 
-Plain terminal, simple art, a small UI for picking targets. Contracts come first;
-a story linking them can come later.
-
 Out of scope: real networking, real exploits, real companies.
-
-## The loop
-
-1. **Accept** a contract: client, pay, deadline, skills it teaches.
-2. **Recon**: public records first, then the target itself.
-3. **Get in**: leaked passwords, guessing or cracked hashes.
-4. **Look around**, move to other machines, take what the client wants.
-5. **Clean up**, return to your own machine, get paid.
-
-### Noise
-
-Anything the target could notice adds noise, from 0 to 100. It fades by 2 per
-hour of game time.
-
-| Noise | Admins | Effect |
-|---|---|---|
-| 0-29 | Quiet | None |
-| 30-59 | Suspicious | A warning |
-| 60-99 | Hunting | Password guessing over the network is blocked |
-| 100 | You are caught | The contract fails |
-
-### Time
-
-There is no real-time clock. Each command spends game time, and waiting lowers
-noise but uses up the deadline.
-
-| Action | Game time | Noise |
-|---|---|---|
-| Web pages and public records | 1 min | 0 |
-| Careful scan (`nmap -T2`) | 45 min | 3 |
-| Normal scan (`nmap`) | 10 min | 12 |
-| Fast scan (`nmap -T4`) | 2 min | 25 |
-| Guess passwords live (`hydra`) | 20 min | 45 |
-| Crack hashes offline (`john`, large list) | 9 h | 0 |
-
-### Help
-
-The side panel names the next step, `hint` explains it, and `man` explains any
-command. Nobody should have to leave the game to look something up.
 
 ## Architecture
 
