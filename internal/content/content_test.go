@@ -3,6 +3,7 @@ package content
 import (
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -135,6 +136,21 @@ func TestEveryCommandHasAManPage(t *testing.T) {
 		if page := g.Exec("man " + name); page[0].Kind == game.Bad {
 			t.Errorf("no man page for %s", name)
 		}
+	}
+}
+
+// Changing an ID loses the progress of everyone who won that contract.
+func TestContractIDs(t *testing.T) {
+	contracts, err := LoadContracts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, c := range contracts {
+		got = append(got, c.ID)
+	}
+	if want := []string{"spare-key", "paper-trail", "slow-burn"}; !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 

@@ -28,7 +28,7 @@ const (
 type Model struct {
 	base      game.Base
 	contracts []game.Contract
-	done      map[int]bool
+	progress  *game.Progress
 	openAll   bool // ignore the unlock order, for demos
 	screen    screen
 	choice    int // selected contract
@@ -48,7 +48,7 @@ type Model struct {
 func New(b game.Base, contracts []game.Contract, openAll bool) Model {
 	in := textinput.New()
 	in.Focus()
-	return Model{browser: newBrowser(), base: b, contracts: contracts, done: map[int]bool{}, openAll: openAll, input: in, view: viewport.New(0, 0)}
+	return Model{browser: newBrowser(), base: b, contracts: contracts, progress: game.NewProgress(), openAll: openAll, input: in, view: viewport.New(0, 0)}
 }
 
 func (m Model) Init() tea.Cmd { return textinput.Blink }
@@ -97,8 +97,7 @@ func (m Model) boardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// unlocked reports whether a contract can be played: each needs the one before.
-func (m Model) unlocked(i int) bool { return m.openAll || i == 0 || m.done[i-1] }
+func (m Model) unlocked(i int) bool { return m.openAll || m.progress.Unlocked(m.contracts, i) }
 
 // toBoard shows the contracts, moving on from one that was just finished.
 func (m *Model) toBoard() {
@@ -219,7 +218,7 @@ func (m *Model) echo(line string) {
 func (m *Model) exec(line string) {
 	m.print(m.game.Exec(line))
 	if m.game.Status == game.Won {
-		m.done[m.choice] = true
+		m.progress.Complete(m.game.Contract)
 	}
 	m.syncPrompt()
 }

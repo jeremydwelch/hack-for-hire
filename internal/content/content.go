@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -36,9 +37,17 @@ func LoadContracts() ([]game.Contract, error) {
 		if err := c.Validate(); err != nil {
 			return nil, fmt.Errorf("%s: %w", e.Name(), err)
 		}
+		c.ID = contractID(e.Name())
 		out = append(out, c)
 	}
 	return out, nil
+}
+
+// contractID drops the number that orders the files, so a contract can move:
+// 01-spare-key.yaml is spare-key.
+func contractID(file string) string {
+	_, id, _ := strings.Cut(strings.TrimSuffix(file, ".yaml"), "-")
+	return id
 }
 
 func load(name string, into any) error {

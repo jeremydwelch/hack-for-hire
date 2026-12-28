@@ -17,6 +17,7 @@ type Base struct {
 
 // Contract is one job, as written in a contract file. It is never modified.
 type Contract struct {
+	ID       string            `yaml:"-"` // from the file name; saved progress refers to it
 	Title    string            `yaml:"title"`
 	Client   string            `yaml:"client"`
 	Level    string            `yaml:"level"`
