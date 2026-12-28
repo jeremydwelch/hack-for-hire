@@ -53,8 +53,10 @@ Layout:
 ## Build and test
 
 ```sh
-go run ./cmd/blast-radius -all   # play, with every contract open
-go vet ./... && go test ./...    # before every push
+make play      # play, with every contract open
+make verify    # everything CI runs: gofmt, go mod tidy, build, vet, tests
 ```
+
+Run `make verify` before every push. CI runs it on every PR.
 
 After a UI change, also look at it at 80x24, the smallest size we design for.
