@@ -1,0 +1,274 @@
+title: Slow Burn
+client: anonymous
+level: hard
+teaches: view source, pipes, password hashes, john, inside networks
+pay: 1200
+deadline: 24h
+targets: [kestrel-web]
+brief: |
+  CONTRACT: Slow Burn
+  From: (no sender)
+
+  Kestrel Pharma buried a drug trial. The
+  results are on an archive server that can't be
+  reached from outside. Their web server,
+  192.0.2.30, can reach it.
+
+  Get trial-7.csv. Clear your logins on every
+  machine. They wipe the archive tomorrow, so you
+  have 24 hours.
+success: |
+  From: (no sender)
+  Received. A newspaper will call Kestrel at nine
+  tomorrow. Don't read this on your own wifi.
+hashes:
+  $6$k3st$Qm8vT1xR0pLw: sunflower88
+  $6$p0rt$Zr4nWc7YbE2a: princess
+  $6$b1rd$Ha9sLk3VuJ6d: 7Gq-unlucky-Vole
+hosts:
+  - name: kestrel-web
+    ip: 192.0.2.30
+    inside_ip: 10.0.4.2
+    ports:
+      - {number: 22, service: ssh, version: OpenSSH 9.0}
+      - {number: 80, service: http, version: nginx 1.22}
+    users: {deploy: k3strel-Deploy-41}
+    web:
+      /: |
+        <h1>Kestrel Pharma</h1>
+        <p>Better outcomes, reported.</p>
+        <!-- site build 311, log at /build/deploy.log -->
+
+        <a href="/trials">Our trials</a>
+      /trials: |
+        <h1>Our trials</h1>
+        <p>Trials 1 to 6 were a success.</p>
+        <p>There was no trial 7.</p>
+
+        <a href="/">Home</a>
+      /robots.txt: |
+        User-agent: *
+        Disallow:
+      /build/deploy.log: |
+        [deploy] connecting as deploy
+        [deploy] debug: password=k3strel-Deploy-41
+        [deploy] done
+    files:
+      /etc/hosts: |
+        127.0.0.1  localhost
+        10.0.4.5   kestrel-n5
+        10.0.4.7   kestrel-n7
+        10.0.4.11  kestrel-n11
+      /etc/shadow: |
+        (you should not be able to read this)
+      /home/deploy/notes.txt: |
+        This box sends files to the inside servers. The
+        archive gets a copy every hour, the others less
+        often. Which one is it again? n-something. It's
+        in /var/log/transfers.log.
+        Everyone has the same login here and inside.
+        Account file backups go to /var/backups.
+      /var/backups/shadow.bak: |
+        root:!:19700:0:99999:7:::
+        deploy:*:19700:0:99999:7:::
+        jbell:$6$p0rt$Zr4nWc7YbE2a:19700:0:99999:7:::
+        mreyes:$6$k3st$Qm8vT1xR0pLw:19700:0:99999:7:::
+        ops:$6$b1rd$Ha9sLk3VuJ6d:19700:0:99999:7:::
+      /var/log/transfers.log: |
+        d1 00:00 sent mreyes@10.0.4.7 21 files
+        d1 00:00 sent jbell@10.0.4.5 52 files
+        d1 01:00 sent ops@10.0.4.11 11 files
+        d1 01:00 sent mreyes@10.0.4.7 70 files
+        d1 02:00 sent jbell@10.0.4.11 48 files
+        d1 02:00 sent mreyes@10.0.4.7 76 files
+        d1 03:00 sent jbell@10.0.4.5 66 files
+        d1 03:00 sent mreyes@10.0.4.7 29 files
+        d1 04:00 sent mreyes@10.0.4.7 6 files
+        d1 05:00 sent ops@10.0.4.11 57 files
+        d1 05:00 sent mreyes@10.0.4.7 55 files
+        d1 06:00 sent jbell@10.0.4.5 32 files
+        d1 06:00 sent mreyes@10.0.4.7 13 files
+        d1 07:00 sent mreyes@10.0.4.7 72 files
+        d1 08:00 sent mreyes@10.0.4.7 9 files
+        d1 08:00 sent jbell@10.0.4.11 74 files
+        d1 09:00 sent jbell@10.0.4.5 82 files
+        d1 09:00 sent ops@10.0.4.11 82 files
+        d1 09:00 sent mreyes@10.0.4.7 76 files
+        d1 10:00 sent mreyes@10.0.4.7 9 files
+        d1 11:00 sent mreyes@10.0.4.7 75 files
+        d1 12:00 sent mreyes@10.0.4.7 8 files
+        d1 12:00 sent jbell@10.0.4.5 30 files
+        d1 13:00 sent ops@10.0.4.11 73 files
+        d1 13:00 sent mreyes@10.0.4.7 19 files
+        d1 14:00 sent mreyes@10.0.4.7 55 files
+        d1 14:00 sent jbell@10.0.4.11 20 files
+        d1 15:00 sent jbell@10.0.4.5 75 files
+        d1 15:00 sent mreyes@10.0.4.7 41 files
+        d1 16:00 sent mreyes@10.0.4.7 73 files
+        d1 17:00 sent ops@10.0.4.11 15 files
+        d1 17:00 sent mreyes@10.0.4.7 76 files
+        d1 18:00 sent jbell@10.0.4.5 49 files
+        d1 18:00 sent mreyes@10.0.4.7 14 files
+        d1 19:00 sent mreyes@10.0.4.7 72 files
+        d1 20:00 sent jbell@10.0.4.11 74 files
+        d1 20:00 sent mreyes@10.0.4.7 9 files
+        d1 21:00 sent jbell@10.0.4.5 65 files
+        d1 21:00 sent mreyes@10.0.4.7 89 files
+        d1 21:00 sent ops@10.0.4.11 70 files
+        d1 22:00 sent mreyes@10.0.4.7 56 files
+        d1 23:00 sent mreyes@10.0.4.7 42 files
+        d2 00:00 sent mreyes@10.0.4.7 76 files
+        d2 00:00 sent jbell@10.0.4.5 60 files
+        d2 01:00 sent mreyes@10.0.4.7 40 files
+        d2 01:00 sent ops@10.0.4.11 33 files
+        d2 02:00 sent jbell@10.0.4.11 33 files
+        d2 02:00 sent mreyes@10.0.4.7 12 files
+        d2 03:00 sent mreyes@10.0.4.7 69 files
+        d2 03:00 sent jbell@10.0.4.5 65 files
+        d2 04:00 sent mreyes@10.0.4.7 45 files
+        d2 05:00 sent mreyes@10.0.4.7 38 files
+        d2 05:00 sent ops@10.0.4.11 79 files
+        d2 06:00 sent jbell@10.0.4.5 17 files
+        d2 06:00 sent mreyes@10.0.4.7 67 files
+        d2 07:00 sent mreyes@10.0.4.7 55 files
+        d2 08:00 sent jbell@10.0.4.11 45 files
+        d2 08:00 sent mreyes@10.0.4.7 21 files
+        d2 09:00 sent mreyes@10.0.4.7 7 files
+        d2 09:00 sent ops@10.0.4.11 87 files
+        d2 09:00 sent jbell@10.0.4.5 11 files
+        d2 10:00 sent mreyes@10.0.4.7 73 files
+        d2 11:00 sent mreyes@10.0.4.7 75 files
+        d2 12:00 sent mreyes@10.0.4.7 45 files
+        d2 12:00 sent jbell@10.0.4.5 90 files
+        d2 13:00 sent mreyes@10.0.4.7 78 files
+        d2 13:00 sent ops@10.0.4.11 65 files
+        d2 14:00 sent mreyes@10.0.4.7 10 files
+        d2 14:00 sent jbell@10.0.4.11 13 files
+        d2 15:00 sent mreyes@10.0.4.7 62 files
+        d2 15:00 sent jbell@10.0.4.5 87 files
+        d2 16:00 sent mreyes@10.0.4.7 10 files
+        d2 17:00 sent ops@10.0.4.11 41 files
+        d2 17:00 sent mreyes@10.0.4.7 84 files
+        d2 18:00 sent mreyes@10.0.4.7 38 files
+        d2 18:00 sent jbell@10.0.4.5 51 files
+        d2 19:00 sent mreyes@10.0.4.7 87 files
+        d2 20:00 sent mreyes@10.0.4.7 4 files
+        d2 20:00 sent jbell@10.0.4.11 61 files
+        d2 21:00 sent ops@10.0.4.11 80 files
+        d2 21:00 sent mreyes@10.0.4.7 16 files
+        d2 21:00 sent jbell@10.0.4.5 65 files
+        d2 22:00 sent mreyes@10.0.4.7 9 files
+        d2 23:00 sent mreyes@10.0.4.7 29 files
+      /var/log/auth.log: |
+        sshd: Accepted password for deploy from 10.0.4.9
+    root_only: [/etc/shadow]
+  - name: kestrel-n5
+    ip: 10.0.4.5
+    behind: kestrel-web
+    ports:
+      - {number: 22, service: ssh, version: OpenSSH 9.0}
+    users: {jbell: princess}
+    files:
+      /home/jbell/photos/summer-party.txt: |
+        (a blurry photo of a cake shaped like a pill)
+      /home/jbell/reply.txt: |
+        No, trials are not on this server. Ask Marisol.
+  - name: kestrel-n11
+    ip: 10.0.4.11
+    behind: kestrel-web
+    ports:
+      - {number: 22, service: ssh, version: OpenSSH 9.0}
+      - {number: 631, service: ipp, version: CUPS 2.4}
+    users: {ops: 7Gq-unlucky-Vole, jbell: princess}
+    files:
+      /home/jbell/queue.txt: |
+        PC LOAD LETTER
+  - name: kestrel-n7
+    ip: 10.0.4.7
+    behind: kestrel-web
+    ports:
+      - {number: 22, service: ssh, version: OpenSSH 9.0}
+    users: {mreyes: sunflower88}
+    files:
+      /home/mreyes/letter.txt: |
+        I am keeping trial 7 because someone should.
+      /data/trials/trial-6.csv: |
+        patients,improved,adverse
+        410,233,12
+      /data/trials/trial-7.csv: |
+        patients,improved,adverse
+        398,41,167
+      /var/log/auth.log: |
+        sshd: Accepted password for mreyes from 10.0.4.9
+goals:
+  - {text: Get trial-7.csv, type: steal, host: kestrel-n7, file: /data/trials/trial-7.csv}
+  - {text: Clear the archive's log, type: clean, host: kestrel-n7}
+  - {text: Clear kestrel-web's log, type: clean, host: kestrel-web}
+steps:
+  - text: Find what the website gives away
+    when: web kestrel-web /build/deploy.log
+    hint: |
+      robots.txt is empty this time. Open the front page in your
+      browser and press Ctrl+U to view its source. Developers
+      leave notes in <!-- comments --> that the page doesn't
+      show.
+  - text: Get into the web server
+    when: ssh kestrel-web
+    hint: |
+      Build logs love to print passwords. Use that login:
+        ssh deploy@192.0.2.30
+  - text: Work out which machine is the archive
+    when: read kestrel-web /var/log/transfers.log
+    hint: |
+      notes.txt says the archive is the one contacted most.
+      The log is long, so let pipes do the counting. A pipe |
+      feeds one command's output into the next:
+        cat /var/log/transfers.log | cut -d ' ' -f 4 | sort | uniq -c
+      cut keeps the 4th word, sort groups equal lines and
+      uniq -c counts them.  See: man pipe
+  - text: Find password hashes
+    when: read kestrel-web /var/backups/shadow.bak
+    hint: |
+      Linux keeps password hashes in /etc/shadow, which only
+      root can read. A backup copy may be less careful:
+      try /var/backups.
+  - text: Copy the hashes home
+    when: scp kestrel-web /var/backups/shadow.bak
+    hint: |
+      exit, then:
+        scp deploy@192.0.2.30:/var/backups/shadow.bak .
+  - text: Crack the hash
+    when: john mreyes
+    hint: |
+      john guesses on your own machine, so it makes no noise.
+        john --wordlist=/usr/share/wordlists/rockyou.txt shadow.bak
+      Not every password will fall. You only need one. The big list takes 9 hours. common.txt is quicker but
+      may not hold the answer.
+  - text: Reach the archive
+    when: ssh kestrel-n7
+    hint: |
+      Only kestrel-web can reach it, so log in there again.
+      Then ssh to the user and address you counted most in
+      the transfer log.
+  - text: Copy the trial to the web server
+    when: scp kestrel-n7 /data/trials/trial-7.csv
+    hint: |
+      The archive can't send files to you directly, so go in
+      two hops. From kestrel-web:
+        scp mreyes@10.0.4.7:/data/trials/trial-7.csv .
+  - text: Clear the archive's log
+    when: clean kestrel-n7
+    hint: |
+      The archive saw you coming from kestrel-web's inside
+      address, not yours. ssh in and check auth.log, then:
+        sed -i '/10.0.4.2/d' /var/log/auth.log
+  - text: Copy the trial home
+    when: scp kestrel-web /home/deploy/trial-7.csv
+    hint: |
+      From your own machine:
+        scp deploy@192.0.2.30:trial-7.csv .
+  - text: Clear the web server's log
+    when: clean kestrel-web
+    hint: |
+      Last job. Log in to kestrel-web once more, remove the
+      lines with your address, 198.51.100.99, and exit.
