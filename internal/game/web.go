@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/url"
 	"strings"
-	"time"
 )
 
 var (
@@ -16,7 +15,7 @@ var (
 // fetch gets a page as seen from a machine, and returns its path and source.
 // Reading pages looks like ordinary traffic, so it makes no noise.
 func (g *Game) fetch(from *Host, address string) (page, body string, err error) {
-	g.spend(time.Minute, 0)
+	g.spend(lookupCost)
 	u, err := url.Parse(WithScheme(address))
 	if err != nil || u.Scheme != "http" {
 		return "", "", errNoSite

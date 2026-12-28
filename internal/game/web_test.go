@@ -44,7 +44,7 @@ func TestBrowserCannotSeeInsideHosts(t *testing.T) {
 
 func TestBrowsingCostsTimeAndCanMissTheDeadline(t *testing.T) {
 	g := testGame()
-	g.spend(g.Contract.Deadline, 0)
+	g.spend(cost{g.Contract.Deadline, 0})
 	g.Status = Playing
 	if _, news, _ := g.Browse("http://web/"); g.Status != Failed || len(news) == 0 {
 		t.Fatalf("status %v, news %v", g.Status, news)

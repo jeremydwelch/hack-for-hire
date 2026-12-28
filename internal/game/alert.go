@@ -5,12 +5,7 @@ import (
 	"time"
 )
 
-// MaxNoise ends the contract. Noise fades by fadePerHour of game time.
-const (
-	MaxNoise    = 100
-	fadePerHour = 2
-	dayStart    = 9 * time.Hour
-)
+const dayStart = 9 * time.Hour
 
 // Alert is how the admins are reacting to the noise.
 type Alert int
@@ -25,19 +20,19 @@ func (a Alert) String() string { return [...]string{"quiet", "suspicious", "hunt
 
 func (g *Game) Alert() Alert {
 	switch {
-	case g.Noise >= 60:
+	case g.Noise >= huntingAt:
 		return Hunting
-	case g.Noise >= 30:
+	case g.Noise >= suspiciousAt:
 		return Suspicious
 	}
 	return Quiet
 }
 
 // spend passes game time, letting noise fade, and then adds the noise just made.
-func (g *Game) spend(d time.Duration, noise float64) {
-	g.clock += d
-	g.Noise = max(0, g.Noise-fadePerHour*d.Hours())
-	g.Noise = min(MaxNoise, g.Noise+noise)
+func (g *Game) spend(c cost) {
+	g.clock += c.time
+	g.Noise = max(0, g.Noise-fadePerHour*c.time.Hours())
+	g.Noise = min(MaxNoise, g.Noise+c.noise)
 }
 
 func (g *Game) Remaining() time.Duration { return max(0, g.Contract.Deadline-g.clock) }
