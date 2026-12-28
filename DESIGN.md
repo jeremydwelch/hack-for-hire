@@ -68,11 +68,18 @@ hour of game time. Waiting lowers it but uses up the deadline.
 | Careful scan (`nmap -T2`) | 45 min | 3 |
 | Normal scan (`nmap`) | 10 min | 12 |
 | Fast scan (`nmap -T4`) | 2 min | 25 |
+| Also ask for versions (`-sV`) | 5 min | 5 |
+| Log in | 1 min | 0 |
+| Each wrong password | 0 min | 6 |
 | Guess passwords live (`hydra`) | 20 min | 45 |
+| Delete a whole login log (`rm`) | 0 min | 15 |
 | Crack hashes offline (`john`, large list) | 9 h | 0 |
 
-The numbers are for tuning. The order is not: a careful way must stay quieter and
-slower than a quick one.
+Scanning a whole network costs 2 times as much as one machine. Removing only your own
+lines from a log is free.
+
+The numbers live in `internal/game/costs.go` and are for tuning. The order is not: a
+careful way must stay quieter and slower than a quick one.
 
 ## Learning path
 

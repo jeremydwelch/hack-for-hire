@@ -115,7 +115,7 @@ func sleep(g *Game, args []string) []Line {
 	if err != nil || d <= 0 {
 		return say(Bad, "sleep: invalid time interval '"+args[0]+"'")
 	}
-	g.spend(min(d, g.Remaining()), 0)
+	g.spend(cost{time: min(d, g.Remaining())})
 	return nil
 }
 

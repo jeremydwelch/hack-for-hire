@@ -14,7 +14,7 @@ func whois(g *Game, args []string) []Line {
 	if len(args) != 1 {
 		return usage("whois <domain>")
 	}
-	g.spend(time.Minute, 0)
+	g.spend(lookupCost)
 	record, ok := g.Contract.Whois[args[0]]
 	if !ok {
 		return say(Bad, "No match for domain "+args[0]+".")
@@ -31,7 +31,7 @@ func dig(g *Game, args []string) []Line {
 	if len(rest) != 1 {
 		return usage("dig <domain>")
 	}
-	g.spend(time.Minute, 0)
+	g.spend(lookupCost)
 	h := g.find(rest[0])
 	if h == nil || h.Domain != rest[0] {
 		return say(Bad, ";; no answer for "+rest[0])
@@ -39,18 +39,6 @@ func dig(g *Game, args []string) []Line {
 	h.Seen = true
 	g.did("dig", h.Domain)
 	return say(Plain, ";; ANSWER SECTION:", fmt.Sprintf("%s.  3600  IN  A  %s", h.Domain, h.IP))
-}
-
-// scanCost is the central trade: slow scans are quiet, fast scans are loud.
-var scanCost = map[string]struct {
-	time  time.Duration
-	noise float64
-}{
-	"1": {4 * time.Hour, 1},
-	"2": {45 * time.Minute, 3},
-	"3": {10 * time.Minute, 12},
-	"4": {2 * time.Minute, 25},
-	"5": {time.Minute, 40},
 }
 
 func nmap(g *Game, args []string) []Line {
@@ -65,7 +53,7 @@ func nmap(g *Game, args []string) []Line {
 	if !given {
 		timing = "3"
 	}
-	cost, ok := scanCost[timing]
+	price, ok := scanCosts[timing]
 	if !ok {
 		return say(Bad, "nmap: timing must be -T1 to -T5")
 	}
@@ -75,14 +63,12 @@ func nmap(g *Game, args []string) []Line {
 	}
 	_, versions := opts["-sV"]
 	if versions {
-		cost.time += 5 * time.Minute
-		cost.noise += 5
+		price = price.plus(versionScanCost)
 	}
-	if strings.Contains(rest[0], "/") { // sweeping a network costs double
-		cost.time *= 2
-		cost.noise *= 2
+	if strings.Contains(rest[0], "/") {
+		price = price.times(sweepFactor)
 	}
-	g.spend(cost.time, cost.noise)
+	g.spend(price)
 	if len(hosts) == 0 {
 		return say(Plain, "Nmap done: 0 hosts up")
 	}
@@ -92,7 +78,7 @@ func nmap(g *Game, args []string) []Line {
 		g.did("nmap", h.Name)
 		out = append(out, scanReport(h, versions)...)
 	}
-	return append(out, Line{fmt.Sprintf("Nmap done: %d host(s) up  (noise +%.0f)", len(hosts), cost.noise), Dim})
+	return append(out, Line{fmt.Sprintf("Nmap done: %d host(s) up  %s", len(hosts), price.note()), Dim})
 }
 
 func (g *Game) scanTargets(target string) ([]*Host, error) {
@@ -159,7 +145,7 @@ func (g *Game) login(target string, then func(h *Host, user string) []Line) []Li
 	if !ok || user == "" {
 		return say(Bad, "say who to log in as: user@host")
 	}
-	g.spend(time.Minute, 0)
+	g.spend(loginCost)
 	h := g.reach(name)
 	if h == nil {
 		return say(Bad, "ssh: connect to host "+name+" port 22: Connection timed out")
@@ -179,12 +165,12 @@ func (g *Game) checkPassword(h *Host, user string, tries int, then func(*Host, s
 			return then(h, user)
 		}
 		h.record(fmt.Sprintf("sshd: Failed password for %s from %s", user, g.addressTo(h)))
-		g.spend(0, 6)
+		g.spend(wrongPasswordCost)
 		if tries == 1 {
 			return say(Bad, user+"@"+h.Name+": Permission denied (publickey,password).")
 		}
 		g.pending = g.checkPassword(h, user, tries-1, then)
-		return say(Bad, "Permission denied, please try again. (noise +6)")
+		return say(Bad, "Permission denied, please try again. "+wrongPasswordCost.note())
 	}
 }
 
@@ -221,11 +207,6 @@ func scp(g *Game, args []string) []Line {
 	})
 }
 
-const (
-	hydraTime  = 20 * time.Minute
-	hydraNoise = 45
-)
-
 func hydra(g *Game, args []string) []Line {
 	opts, rest, err := flags(args, nil, []string{"-l", "-P"})
 	if err != nil {
@@ -246,13 +227,13 @@ func hydra(g *Game, args []string) []Line {
 		return say(Bad, "hydra: connection refused. The admins are blocking password guessing.")
 	}
 	user := opts["-l"]
-	g.spend(hydraTime, hydraNoise)
+	g.spend(hydraCost)
 	h.record(fmt.Sprintf("sshd: %d failed passwords for %s from %s", len(words), user, g.addressTo(h)))
 	if pass, ok := h.Users[user]; ok && slices.Contains(words, pass) {
 		g.did("hydra", h.Name)
-		return say(Good, fmt.Sprintf("[22][ssh] host: %s  login: %s  password: %s  (noise +%d)", h.IP, user, pass, hydraNoise))
+		return say(Good, fmt.Sprintf("[22][ssh] host: %s  login: %s  password: %s  %s", h.IP, user, pass, hydraCost.note()))
 	}
-	return say(Warn, fmt.Sprintf("0 valid passwords found  (noise +%d)", hydraNoise))
+	return say(Warn, "0 valid passwords found  "+hydraCost.note())
 }
 
 func john(g *Game, args []string) []Line {
@@ -278,7 +259,7 @@ func john(g *Game, args []string) []Line {
 	if len(hashes) == 0 {
 		return say(Bad, "No password hashes loaded")
 	}
-	g.spend(min(g.crackTime(opts["--wordlist"]), g.Remaining()), 0)
+	g.spend(cost{time: min(g.crackTime(opts["--wordlist"]), g.Remaining())})
 	return g.crack(hashes, words)
 }
 
@@ -314,7 +295,7 @@ func (g *Game) crackTime(list string) time.Duration {
 	if d, ok := g.base.Wordlists[g.here().abs(list)]; ok {
 		return d
 	}
-	return time.Minute
+	return smallCrackCost.time
 }
 
 // wordlist reads one word per line; lines starting with # are notes.

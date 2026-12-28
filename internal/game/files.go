@@ -157,8 +157,8 @@ func rm(g *Game, args []string) []Line {
 	delete(s.host.Files, full)
 	g.noteClean(s.host)
 	if full == AuthLog && !g.atHome() {
-		g.spend(0, 15)
-		return say(Warn, "A missing log is a clue in itself. (noise +15)")
+		g.spend(deleteLogCost)
+		return say(Warn, "A missing log is a clue in itself. "+deleteLogCost.note())
 	}
 	return nil
 }
