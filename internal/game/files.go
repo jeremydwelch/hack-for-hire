@@ -20,9 +20,9 @@ func (g *Game) open(p string) (string, error) {
 	return body, err
 }
 
-func pwd(g *Game, _ []string) []Line { return say(Plain, g.here().cwd) }
+func pwd(g *Game, _ []string) result { return show(Plain, g.here().cwd) }
 
-func ls(g *Game, args []string) []Line {
+func ls(g *Game, args []string) result {
 	_, rest, err := flags(args, nil, nil)
 	if err != nil {
 		return fail("ls", err)
@@ -33,15 +33,15 @@ func ls(g *Game, args []string) []Line {
 	}
 	full := s.abs(dir)
 	if s.host.isDir(full) {
-		return say(Plain, s.host.list(full)...)
+		return show(Plain, s.host.list(full)...)
 	}
 	if _, ok := s.host.Files[full]; ok {
-		return say(Plain, dir)
+		return show(Plain, dir)
 	}
-	return say(Bad, "ls: "+dir+": "+errMissing.Error())
+	return bad("ls: " + dir + ": " + errMissing.Error())
 }
 
-func cd(g *Game, args []string) []Line {
+func cd(g *Game, args []string) result {
 	s, dir := g.here(), "~"
 	if len(args) > 0 {
 		dir = args[0]
@@ -49,36 +49,37 @@ func cd(g *Game, args []string) []Line {
 	full := s.abs(dir)
 	if s.host.isDir(full) {
 		s.cwd = full
-		return nil
+		return result{}
 	}
 	err := errMissing
 	if _, ok := s.host.Files[full]; ok {
 		err = errNotDir
 	}
-	return say(Bad, "cd: "+dir+": "+err.Error())
+	return bad("cd: " + dir + ": " + err.Error())
 }
 
-func cat(g *Game, args []string) []Line {
+func cat(g *Game, args []string) result {
 	if len(args) == 0 {
 		body, problem := g.input("cat", nil)
-		if problem != nil {
+		if problem.failed {
 			return problem
 		}
-		return say(Plain, toLines(body)...)
+		return show(Plain, toLines(body)...)
 	}
-	var out []Line
+	var r result
 	for _, a := range args {
 		body, err := g.open(a)
 		if err != nil {
-			out = append(out, say(Bad, "cat: "+a+": "+err.Error())...)
+			r.errs = append(r.errs, Line{"cat: " + a + ": " + err.Error(), Bad})
+			r.failed = true
 			continue
 		}
-		out = append(out, text(Plain, body)...)
+		r.out = append(r.out, text(Plain, body)...)
 	}
-	return out
+	return r
 }
 
-func grep(g *Game, args []string) []Line {
+func grep(g *Game, args []string) result {
 	opts, rest, err := flags(args, []string{"-r", "-i", "-v"}, nil)
 	if err != nil {
 		return fail("grep", err)
@@ -95,20 +96,25 @@ func grep(g *Game, args []string) []Line {
 	}
 	re, err := regexp.Compile(pattern)
 	if err != nil {
-		return say(Bad, "grep: invalid pattern")
+		return bad("grep: invalid pattern")
 	}
 	keep := func(l string) bool { return re.MatchString(l) != invert }
 	if tree && len(rest) == 2 {
 		return g.grepTree(keep, rest[1])
 	}
 	body, problem := g.input("grep", rest[1:])
-	if problem != nil {
+	if problem.failed {
 		return problem
 	}
-	return say(Plain, matching(keep, body)...)
+	return found(matching(keep, body))
 }
 
-func (g *Game) grepTree(keep func(string) bool, dir string) []Line {
+// found reports matches. Finding none counts as a failure, as in grep.
+func found(lines []string) result {
+	return result{out: say(Plain, lines...), failed: len(lines) == 0}
+}
+
+func (g *Game) grepTree(keep func(string) bool, dir string) result {
 	s := g.here()
 	root := strings.TrimSuffix(s.abs(dir), "/")
 	var names []string
@@ -118,21 +124,24 @@ func (g *Game) grepTree(keep func(string) bool, dir string) []Line {
 		}
 	}
 	if len(names) == 0 {
-		return say(Bad, "grep: "+dir+": "+errMissing.Error())
+		return bad("grep: " + dir + ": " + errMissing.Error())
 	}
 	slices.Sort(names)
-	var out []Line
+	var lines []string
+	var errs []Line
 	for _, f := range names {
 		body, err := s.host.read(s.user, f)
 		if err != nil {
-			out = append(out, say(Bad, "grep: "+f+": "+err.Error())...)
+			errs = append(errs, Line{"grep: " + f + ": " + err.Error(), Bad})
 			continue
 		}
 		for _, l := range matching(keep, body) {
-			out = append(out, Line{f + ":" + l, Plain})
+			lines = append(lines, f+":"+l)
 		}
 	}
-	return out
+	r := found(lines)
+	r.errs, r.failed = errs, r.failed || len(errs) > 0
+	return r
 }
 
 func matching(keep func(string) bool, body string) []string {
@@ -145,28 +154,28 @@ func matching(keep func(string) bool, body string) []string {
 	return out
 }
 
-func rm(g *Game, args []string) []Line {
+func rm(g *Game, args []string) result {
 	if len(args) != 1 {
 		return usage("rm <file>")
 	}
 	s := g.here()
 	full := s.abs(args[0])
 	if _, err := s.host.read(s.user, full); err != nil {
-		return say(Bad, "rm: cannot remove '"+args[0]+"': "+err.Error())
+		return bad("rm: cannot remove '" + args[0] + "': " + err.Error())
 	}
 	delete(s.host.Files, full)
 	g.noteClean(s.host)
 	if full == AuthLog && !g.atHome() {
 		g.spend(deleteLogCost)
-		return say(Warn, "A missing log is a clue in itself. "+deleteLogCost.note())
+		return result{errs: say(Warn, "A missing log is a clue in itself. "+deleteLogCost.note())}
 	}
-	return nil
+	return result{}
 }
 
 var deleteScript = regexp.MustCompile(`^/(.+)/d$`)
 
 // sed supports the one form that matters here: sed -i '/pattern/d' file.
-func sed(g *Game, args []string) []Line {
+func sed(g *Game, args []string) result {
 	opts, rest, err := flags(args, []string{"-i"}, nil)
 	if err != nil {
 		return fail("sed", err)
@@ -176,21 +185,21 @@ func sed(g *Game, args []string) []Line {
 	}
 	script := deleteScript.FindStringSubmatch(rest[0])
 	if script == nil {
-		return say(Bad, "sed: only '/pattern/d' is simulated in this game")
+		return bad("sed: only '/pattern/d' is simulated in this game")
 	}
 	re, err := regexp.Compile(script[1])
 	if err != nil {
-		return say(Bad, "sed: invalid pattern")
+		return bad("sed: invalid pattern")
 	}
 	s := g.here()
 	full := s.abs(rest[1])
 	body, err := s.host.read(s.user, full)
 	if err != nil {
-		return say(Bad, "sed: can't read "+rest[1]+": "+err.Error())
+		return bad("sed: can't read " + rest[1] + ": " + err.Error())
 	}
 	s.host.Files[full] = without(re, body)
 	g.noteClean(s.host)
-	return nil
+	return result{}
 }
 
 // noteClean records that the player's traces are gone from h, however they did it.

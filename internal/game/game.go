@@ -49,7 +49,7 @@ type Game struct {
 	sessions []session // the last one is where commands run
 	clock    time.Duration
 	events   map[string]bool
-	pending  func(string) []Line // set while a command waits for a password
+	pending  func(string) result // set while a command waits for a password
 	stdin    *string             // what the previous command piped in, if any
 }
 
@@ -109,7 +109,7 @@ func (g *Game) Intro() []Line {
 
 // Exec runs one typed line, or answers a password prompt with it.
 func (g *Game) Exec(line string) []Line {
-	return g.watch(func() []Line { return g.dispatch(line) })
+	return g.watch(func() []Line { return g.dispatch(line).lines() })
 }
 
 // watch runs an action, then reports what it cost and whether it ended the contract.
@@ -121,7 +121,7 @@ func (g *Game) watch(action func() []Line) []Line {
 	return append(out, g.checkEnd()...)
 }
 
-func (g *Game) dispatch(line string) []Line {
+func (g *Game) dispatch(line string) result {
 	if answer := g.pending; answer != nil {
 		g.pending = nil
 		return answer(line)
@@ -240,5 +240,3 @@ func say(k Kind, lines ...string) []Line {
 func text(k Kind, s string) []Line {
 	return say(k, strings.Split(strings.TrimRight(s, "\n"), "\n")...)
 }
-
-func fail(cmd string, err error) []Line { return say(Bad, cmd+": "+err.Error()) }

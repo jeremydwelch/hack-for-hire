@@ -13,7 +13,7 @@ type command struct {
 	always bool // usable after the contract ends
 	filter bool // can read from a pipe
 	asks   bool // prompts for a password
-	run    func(*Game, []string) []Line
+	run    func(*Game, []string) result
 }
 
 var helpGroups = []struct {
@@ -63,9 +63,7 @@ func init() {
 	}
 }
 
-func usage(u string) []Line { return say(Warn, "usage: "+u) }
-
-func help(*Game, []string) []Line {
+func help(*Game, []string) result {
 	var out []Line
 	for _, group := range helpGroups {
 		out = append(out, Line{group.title, Good})
@@ -73,29 +71,29 @@ func help(*Game, []string) []Line {
 			out = append(out, Line{fmt.Sprintf("  %-7s %s", n, commands[n].about), Plain})
 		}
 	}
-	return append(out, Line{"Also: browser (Ctrl+B), contracts, retry, clear, quit", Dim})
+	return result{out: append(out, Line{"Also: browser (Ctrl+B), contracts, retry, clear, quit", Dim})}
 }
 
-func man(g *Game, args []string) []Line {
+func man(g *Game, args []string) result {
 	if len(args) != 1 {
 		return usage("man <command>")
 	}
 	page, ok := g.base.Man[args[0]]
 	if !ok {
-		return say(Bad, "No manual entry for "+args[0])
+		return bad("No manual entry for " + args[0])
 	}
-	return text(Plain, page)
+	return result{out: text(Plain, page)}
 }
 
-func hint(g *Game, _ []string) []Line {
+func hint(g *Game, _ []string) result {
 	step, ok := g.NextStep()
 	if !ok {
-		return say(Dim, "Nothing left but the goals. Check them with goals, then exit home.")
+		return show(Dim, "Nothing left but the goals. Check them with goals, then exit home.")
 	}
-	return append(say(Good, step.Text), text(Plain, step.Hint)...)
+	return result{out: append(say(Good, step.Text), text(Plain, step.Hint)...)}
 }
 
-func goals(g *Game, _ []string) []Line {
+func goals(g *Game, _ []string) result {
 	var out []Line
 	for _, goal := range g.Contract.Goals {
 		if g.GoalDone(goal) {
@@ -104,19 +102,19 @@ func goals(g *Game, _ []string) []Line {
 		}
 		out = append(out, Line{"[ ] " + goal.Text, Plain})
 	}
-	return append(out, Line{"Finish back on your own machine.", Dim})
+	return result{out: append(out, Line{"Finish back on your own machine.", Dim})}
 }
 
-func sleep(g *Game, args []string) []Line {
+func sleep(g *Game, args []string) result {
 	if len(args) != 1 {
 		return usage("sleep <time>, e.g. sleep 3h")
 	}
 	d, err := parseSleep(args[0])
 	if err != nil || d <= 0 {
-		return say(Bad, "sleep: invalid time interval '"+args[0]+"'")
+		return bad("sleep: invalid time interval '" + args[0] + "'")
 	}
 	g.spend(cost{time: min(d, g.Remaining())})
-	return nil
+	return result{}
 }
 
 // maxSleep is far past any deadline, and keeps the arithmetic from overflowing.
@@ -143,15 +141,15 @@ func lastByte(s string) byte {
 	return s[len(s)-1]
 }
 
-func whoami(g *Game, _ []string) []Line { return say(Plain, g.here().user) }
+func whoami(g *Game, _ []string) result { return show(Plain, g.here().user) }
 
-func exit(g *Game, _ []string) []Line {
+func exit(g *Game, _ []string) result {
 	if g.atHome() {
-		return say(Warn, "You are on your own machine. Type quit to leave the game.")
+		return warn("You are on your own machine. Type quit to leave the game.")
 	}
 	name := g.Host().Name
 	g.sessions = g.sessions[:len(g.sessions)-1]
-	return say(Dim, "Connection to "+name+" closed.")
+	return show(Dim, "Connection to "+name+" closed.")
 }
 
 // Complete extends the last word of a line, as Tab does in a shell.
