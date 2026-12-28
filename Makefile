@@ -2,7 +2,7 @@
 
 # Play with every contract open.
 play:
-	go run ./cmd/blast-radius -all
+	go run ./cmd/hack-for-hire -all
 
 # Everything CI runs.
 verify:

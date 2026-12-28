@@ -9,7 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"blast-radius/internal/game"
+	"github.com/jeremydwelch/hack-for-hire/internal/game"
 )
 
 const (

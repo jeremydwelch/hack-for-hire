@@ -8,7 +8,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"blast-radius/internal/game"
+	"github.com/jeremydwelch/hack-for-hire/internal/game"
 )
 
 //go:embed base.yaml contracts/*.yaml

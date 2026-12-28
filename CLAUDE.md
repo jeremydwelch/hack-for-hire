@@ -17,7 +17,7 @@ learn while they play. Go and Bubble Tea.
 
 Layout:
 
-- `cmd/blast-radius`: wiring only.
+- `cmd/hack-for-hire`: wiring only.
 - `internal/game`: the rules. A simulated network, shell, noise and game clock.
 - `internal/content`: contracts, man pages and wordlists as YAML.
 - `internal/ui`: contract board, terminal, network map and web browser.

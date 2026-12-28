@@ -1,4 +1,4 @@
-module blast-radius
+module github.com/jeremydwelch/hack-for-hire
 
 go 1.24.5
 
