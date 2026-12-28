@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -118,23 +119,28 @@ func sleep(g *Game, args []string) []Line {
 	return nil
 }
 
+// maxSleep is far past any deadline, and keeps the arithmetic from overflowing.
+const maxSleep = 10_000 * 24 * time.Hour
+
 // parseSleep reads a whole number of s, m, h or d; a bare number is seconds.
 func parseSleep(s string) (time.Duration, error) {
+	unit := time.Second
 	units := map[byte]time.Duration{'s': time.Second, 'm': time.Minute, 'h': time.Hour, 'd': 24 * time.Hour}
-	unit, ok := units[s[len(s)-1]]
-	if ok {
-		s = s[:len(s)-1]
-	} else {
-		unit = time.Second
+	if u, ok := units[lastByte(s)]; ok {
+		unit, s = u, s[:len(s)-1]
 	}
-	var n int
-	if _, err := fmt.Sscanf(s+"\n", "%d\n", &n); err != nil {
+	n, err := strconv.Atoi(s)
+	if err != nil {
 		return 0, err
 	}
-	if n > 10_000_000 {
-		n = 10_000_000 // far past any deadline, and safe from overflow
+	return time.Duration(min(n, int(maxSleep/unit))) * unit, nil
+}
+
+func lastByte(s string) byte {
+	if s == "" {
+		return 0
 	}
-	return time.Duration(n) * unit, nil
+	return s[len(s)-1]
 }
 
 func whoami(g *Game, _ []string) []Line { return say(Plain, g.here().user) }

@@ -60,6 +60,8 @@ func TestCommandReplies(t *testing.T) {
 		"john cracks it":       {[]string{"john --wordlist=/words.txt /hashes"}, "(amy)"},
 		"john needs hashes":    {[]string{"john --wordlist=/words.txt /etc/motd"}, "No password hashes"},
 		"bad sleep":            {[]string{"sleep soon"}, "invalid time interval"},
+		"empty sleep":          {[]string{"sleep ''"}, "invalid time interval"},
+		"very long sleep":      {[]string{"sleep 10000000d"}, "deadline has passed"},
 		"pipe":                 {[]string{"cat /log | grep x | wc -l"}, "3"},
 		"pipe without spaces":  {[]string{"cat /log|wc -l"}, "4"},
 		"quoted pipe":          {[]string{"grep 'a|x' /log"}, "10 a x"},
