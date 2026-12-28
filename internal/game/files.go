@@ -150,11 +150,12 @@ func rm(g *Game, args []string) []Line {
 		return usage("rm <file>")
 	}
 	s := g.here()
-	if _, err := g.open(args[0]); err != nil {
+	full := s.abs(args[0])
+	if _, err := s.host.read(s.user, full); err != nil {
 		return say(Bad, "rm: cannot remove '"+args[0]+"': "+err.Error())
 	}
-	full := s.abs(args[0])
 	delete(s.host.Files, full)
+	g.noteClean(s.host)
 	if full == AuthLog && !g.atHome() {
 		g.spend(0, 15)
 		return say(Warn, "A missing log is a clue in itself. (noise +15)")
@@ -181,16 +182,22 @@ func sed(g *Game, args []string) []Line {
 	if err != nil {
 		return say(Bad, "sed: invalid pattern")
 	}
-	body, err := g.open(rest[1])
+	s := g.here()
+	full := s.abs(rest[1])
+	body, err := s.host.read(s.user, full)
 	if err != nil {
 		return say(Bad, "sed: can't read "+rest[1]+": "+err.Error())
 	}
-	s := g.here()
-	s.host.Files[s.abs(rest[1])] = without(re, body)
-	if s.host.clean() {
-		g.did("clean", s.host.Name)
-	}
+	s.host.Files[full] = without(re, body)
+	g.noteClean(s.host)
 	return nil
+}
+
+// noteClean records that the player's traces are gone from h, however they did it.
+func (g *Game) noteClean(h *Host) {
+	if h.clean() {
+		g.did("clean", h.Name)
+	}
 }
 
 func without(re *regexp.Regexp, body string) string {

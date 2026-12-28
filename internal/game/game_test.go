@@ -140,6 +140,25 @@ func TestEvidence(t *testing.T) {
 	}
 }
 
+// Deleting the whole log is the loud way to clean up, so the guide must follow it.
+func TestDeletingTheLogIsALoudCleanUp(t *testing.T) {
+	g := testGame()
+	exec(g, "ssh amy@web", "hunter2", "rm /var/log/auth.log")
+	if !g.find("web").clean() || !g.events["clean web"] || g.Noise == 0 {
+		t.Fatalf("clean %v, events %v, noise %v", g.find("web").clean(), g.events, g.Noise)
+	}
+}
+
+func TestOnlyReadingCountsAsReading(t *testing.T) {
+	for line, want := range map[string]bool{"cat f": true, "grep secret f": true, "rm f": false, "sed -i '/secret/d' f": false} {
+		g := testGame()
+		exec(g, "ssh amy@web", "hunter2", line)
+		if got := g.events["read web /home/amy/f"]; got != want {
+			t.Errorf("%q: read event = %v, want %v", line, got, want)
+		}
+	}
+}
+
 func TestInsideHostsSeeTheInsideAddress(t *testing.T) {
 	g := testGame()
 	exec(g, "ssh amy@web", "hunter2", "ssh amy@db", "pw")
