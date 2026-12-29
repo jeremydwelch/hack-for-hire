@@ -42,7 +42,9 @@ Layout:
   whole contracts instantly.
 - Contracts are data. A job that uses existing commands should need no Go code.
 - Test real logic. Skip tests for cosmetic changes.
-- Every contract has a test that wins it by the route its hints describe.
+- Every contract has a walkthrough beside it (`01-spare-key.yaml`,
+  `01-spare-key.md`) that follows the route its hints describe. Tests play the
+  commands in its code blocks and must win.
 
 ## How we work
 

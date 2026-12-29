@@ -15,6 +15,8 @@ Ctrl+B opens the in-game web browser, Ctrl+Q quits.
 
 - `internal/game`: the simulated network and shell. No I/O and no real clock.
 - `internal/content`: contracts, man pages and wordlists as YAML.
+  Each contract has a walkthrough beside it, e.g. `contracts/01-spare-key.md`
+  (spoilers).
 - `internal/ui`: the Bubble Tea interface.
 
 What each action costs, and the alert levels, are in `internal/game/costs.go`.
