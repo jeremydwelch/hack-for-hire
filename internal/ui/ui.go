@@ -31,7 +31,8 @@ type Model struct {
 	progress  *game.Progress
 	openAll   bool // ignore the unlock order, for demos
 	screen    screen
-	choice    int // selected contract
+	choice    int  // selected contract
+	refused   bool // the player just tried to open a locked contract
 
 	game      *game.Game
 	input     textinput.Model
@@ -82,15 +83,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) boardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	m.refused = false
 	switch msg.String() {
 	case "up", "k":
 		m.choice = max(0, m.choice-1)
 	case "down", "j":
 		m.choice = min(len(m.contracts)-1, m.choice+1)
 	case "enter":
-		if m.unlocked(m.choice) {
-			m.accept()
+		if !m.unlocked(m.choice) {
+			m.refused = true
+			return m, nil
 		}
+		m.accept()
 	case "q", "ctrl+c":
 		return m, tea.Quit
 	}

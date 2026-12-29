@@ -17,6 +17,6 @@ Ctrl+B opens the in-game web browser, Ctrl+Q quits.
 - `internal/content`: contracts, man pages and wordlists as YAML.
 - `internal/ui`: the Bubble Tea interface.
 
-Scan costs are in `internal/game/network.go`, alert levels in `alert.go`.
+What each action costs, and the alert levels, are in `internal/game/costs.go`.
 
 See [DESIGN.md](DESIGN.md) for the principles and [PLAN.md](PLAN.md) for what is next.
