@@ -1,6 +1,7 @@
 package content
 
 import (
+	"os"
 	"path"
 	"regexp"
 	"slices"
@@ -13,47 +14,56 @@ import (
 const (
 	clearMine = "sed -i '/198.51.100.99/d' /var/log/auth.log"
 	common    = "/usr/share/wordlists/common.txt"
-	rockyou   = "/usr/share/wordlists/rockyou.txt"
 	secret    = "/srv/accounts/archive/ledger-internal.csv"
 	kestrelPw = "k3strel-Deploy-41"
 )
 
+// walkthroughs reads the winning route of every contract, in contract order.
+func walkthroughs(t *testing.T) [][]string {
+	t.Helper()
+	entries, err := files.ReadDir("contracts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out [][]string
+	for _, e := range entries {
+		doc, err := os.ReadFile("contracts/" + strings.TrimSuffix(e.Name(), ".yaml") + ".md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, commands(string(doc)))
+	}
+	return out
+}
+
+// commands returns the lines a player types: those in the code blocks of a
+// walkthrough, with each "# pw:" password on a line of its own.
+func commands(doc string) []string {
+	var out []string
+	inCode := false
+	for _, l := range strings.Split(doc, "\n") {
+		if strings.HasPrefix(l, "```") {
+			inCode = !inCode
+			continue
+		}
+		if !inCode || l == "" {
+			continue
+		}
+		command, password, ok := strings.Cut(l, "# pw: ")
+		out = append(out, strings.TrimSpace(command))
+		if ok {
+			out = append(out, password)
+		}
+	}
+	return out
+}
+
 // A password follows each ssh or scp line, just as a player would type it.
-var spareKey = []string{
-	"nmap 203.0.113.10", "curl http://203.0.113.10/setup",
-	"ssh baker@203.0.113.10", "changeme", "ls", "cat recipes.txt", "exit",
-	"scp baker@203.0.113.10:/home/baker/recipes.txt .", "changeme",
-}
-
-var paperTrail = []string{
-	"whois greyline.example", "dig greyline.example",
-	"curl http://greyline.example/robots.txt", "curl http://greyline.example/old/",
-	"curl http://greyline.example/old/config.bak",
-	"ssh tokafor@greyline.example", "letmein2019",
-	"grep -r withheld /srv", "cat " + secret, "exit",
-	"scp tokafor@greyline.example:" + secret + " .", "letmein2019",
-	"ssh tokafor@greyline.example", "letmein2019", clearMine, "exit",
-}
-
 var paperTrailLoud = []string{
 	"whois greyline.example", "nmap -T4 greyline.example",
 	"hydra -l tokafor -P " + common + " ssh://greyline.example",
 	"scp tokafor@greyline.example:" + secret + " .", "letmein2019",
 	"ssh tokafor@greyline.example", "letmein2019", clearMine, "exit",
-}
-
-var slowBurn = []string{
-	"curl http://192.0.2.30/", "curl http://192.0.2.30/build/deploy.log",
-	"ssh deploy@192.0.2.30", kestrelPw, "cat notes.txt",
-	"cat /var/log/transfers.log | cut -d ' ' -f 4 | sort | uniq -c | sort -rn", "cat /var/backups/shadow.bak", "exit",
-	"scp deploy@192.0.2.30:/var/backups/shadow.bak .", kestrelPw,
-	"john --wordlist=" + common + " shadow.bak", "john --wordlist=" + rockyou + " shadow.bak",
-	"ssh deploy@192.0.2.30", kestrelPw, "nmap -T2 10.0.4.0/24",
-	"ssh mreyes@10.0.4.7", "sunflower88", "ls /data/trials", "exit",
-	"scp mreyes@10.0.4.7:/data/trials/trial-7.csv .", "sunflower88",
-	"ssh mreyes@10.0.4.7", "sunflower88", "sed -i '/10.0.4.2/d' /var/log/auth.log", "exit", "exit",
-	"scp deploy@192.0.2.30:trial-7.csv .", kestrelPw,
-	"ssh deploy@192.0.2.30", kestrelPw, clearMine, "exit",
 }
 
 func play(t *testing.T, contract int, lines []string) *game.Game {
@@ -76,34 +86,32 @@ func play(t *testing.T, contract int, lines []string) *game.Game {
 	return g
 }
 
-func TestContractsCanBeWon(t *testing.T) {
-	cases := []struct {
-		name     string
-		contract int
-		lines    []string
-		alert    game.Alert
-	}{
-		{"spare key", 0, spareKey, game.Quiet},
-		{"paper trail", 1, paperTrail, game.Quiet},
-		{"paper trail, loud", 1, paperTrailLoud, game.Hunting},
-		{"slow burn", 2, slowBurn, game.Quiet},
+func checkWin(t *testing.T, g *game.Game, alert game.Alert) {
+	t.Helper()
+	if g.Status != game.Won || g.Alert() != alert {
+		t.Fatalf("status %v, alert %v; want Won, %v", g.Status, g.Alert(), alert)
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			g := play(t, tc.contract, tc.lines)
-			if g.Status != game.Won || g.Alert() != tc.alert {
-				t.Fatalf("status %v, alert %v; want Won, %v", g.Status, g.Alert(), tc.alert)
-			}
-			if step, left := g.NextStep(); left {
-				t.Fatalf("won, but the guide still says %q", step.Text)
-			}
+	if step, left := g.NextStep(); left {
+		t.Fatalf("won, but the guide still says %q", step.Text)
+	}
+}
+
+func TestWalkthroughsWinQuietly(t *testing.T) {
+	for i, lines := range walkthroughs(t) {
+		g := play(t, i, nil)
+		t.Run(g.Contract.ID, func(t *testing.T) {
+			checkWin(t, play(t, i, lines), game.Quiet)
 		})
 	}
 }
 
+func TestPaperTrailCanBeWonLoudly(t *testing.T) {
+	checkWin(t, play(t, 1, paperTrailLoud), game.Hunting)
+}
+
 // Playing the documented route must complete the steps one at a time, in order.
 func TestStepsFollowTheRoute(t *testing.T) {
-	for i, lines := range [][]string{spareKey, paperTrail, slowBurn} {
+	for i, lines := range walkthroughs(t) {
 		done := map[string]bool{}
 		var total int
 		for n := range len(lines) + 1 {
@@ -120,7 +128,9 @@ func TestStepsFollowTheRoute(t *testing.T) {
 }
 
 func TestLeavingEvidenceIsNotAWin(t *testing.T) {
-	g := play(t, 1, append(append([]string{}, paperTrail...)[:len(paperTrail)-2], "exit"))
+	route := walkthroughs(t)[1]
+	clearLog := len(route) - 2 // the last two lines are sed and exit
+	g := play(t, 1, slices.Delete(route, clearLog, clearLog+1))
 	if g.Status != game.Playing {
 		t.Fatalf("status = %v, want Playing", g.Status)
 	}
